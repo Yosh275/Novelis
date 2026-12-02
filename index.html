@@ -469,356 +469,353 @@
         // ==========================================
         const apiKey = ""; // API Key otomatis disediakan oleh runtime environment
         const MODEL_NAME = "gemini-3-flash-preview";
-        const IMAGE_MODEL_NAME = "gemini-3.1-flash-lite-image";
+        const IMAGE_MODEL_NAME = "gemini-3.1-flash-image";
         let pendingCharAvatarUrl = "";
 
-        // Helper untuk membuat struktur data novel baru
-        function createNovelObject(title, genre, animeSeries = '', auSetting = '') {
-            const isAU = genre === 'Anime AU (Alternate Universe)';
-            const defaultChapContent = isAU
-                ? `Suasana pagi di ${auSetting || 'dunia baru'} terasa berbeda dari biasanya. Meski tanpa kekuatan supranatural maupun pertarungan hidup-mati, sorot mata dan kebiasaan lama mereka tetap tidak pernah berubah...\n\n`
-                : `Hujan turun rintik-rintik membasahi kaca jendela kafe sore itu. Aroma kopi hitam bercampur dengan bau tanah basah yang menenangkan...\n\n`;
-
-            return {
-                id: 'novel-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
-                title: title || 'Novel Tanpa Judul',
-                genre: genre || 'Romansa / Drama',
-                animeSeries: isAU ? animeSeries : '',
-                auSetting: isAU ? auSetting : '',
-                updatedAt: new Date().toISOString(),
-                chapters: [
-                    {
-                        id: 'chap-' + Date.now(),
-                        title: 'Bab 1: Awal Pertemuan',
-                        content: defaultChapContent
-                    }
-                ],
-                activeChapterId: null,
-                characters: isAU ? [
-                    {
-                        id: 'char-demo-1',
-                        name: 'Kento Nanami',
-                        animeOrigin: 'Jujutsu Kaisen',
-                        style: 'Formal, logis, hemat kata, selalu tepat waktu, benci lembur',
-                        desc: 'Manajer divisi keuangan yang terlihat dingin dan kaku, namun diam-diam sangat peduli pada rekan kerjanya.',
-                        visualNotes: '',
-                        avatarUrl: ''
-                    }
-                ] : [],
-                worldNotes: isAU
-                    ? `Serial Asal: ${animeSeries || 'Anime'}\nLatar AU: ${auSetting || 'Modern AU'}\nAturan Utama: Semua tokoh mempertahankan sifat asli (canon personality) dari animenya.`
-                    : ''
-            };
-        }
-
-        let appState = {
-            novels: [],
-            activeNovelId: null,
-            writingBalance: 'seimbang',
-            isFocusMode: false,
-            lastGeneratedText: ''
+        const DEFAULT_STATE = {
+            novels: [
+                {
+                    id: "novel-1",
+                    title: "Hujan di Bulan Desember",
+                    genre: "Romansa / Drama",
+                    animeSeries: "",
+                    auSetting: "",
+                    worldNotes: "Latar kota Bandung di akhir tahun. Hujan hampir setiap sore turun rintik-rintik. Kafe Aksara di sudut jalan Braga menjadi tempat pertemuan yang tak disengaja.",
+                    characters: [
+                        {
+                            id: "char-1",
+                            name: "Raka",
+                            animeOrigin: "",
+                            style: "Kalem, irit bicara, pakai aku-kamu yang sopan tapi hangat",
+                            desc: "Arsitek muda yang sulit melupakan masa lalunya dan sering melamun sambil menggambar sketsa.",
+                            avatarUrl: ""
+                        },
+                        {
+                            id: "char-2",
+                            name: "Nadia",
+                            animeOrigin: "",
+                            style: "Ceria di luar, sarkastik tipis saat gugup, memakai panggilan aku-kamu",
+                            desc: "Penulis lepas yang selalu membawa buku catatan kecil dan menyembunyikan kesedihannya di balik senyuman.",
+                            avatarUrl: ""
+                        }
+                    ],
+                    chapters: [
+                        {
+                            id: "chap-1",
+                            title: "Bab 1: Pertemuan di Bawah Kanopi",
+                            content: "Rintik hujan Desember kembali mengetuk kaca jendela Kafe Aksara dengan irama yang sama seperti tiga tahun lalu.\n\nAku menatap cangkir americano yang sudah kehilangan kepulan asapnya, membiarkan ingatan tentang senja itu perlahan menyusup kembali."
+                        }
+                    ],
+                    activeChapterId: "chap-1"
+                },
+                {
+                    id: "novel-jjk-au",
+                    title: "Lembur di Lantai 14 (JJK Office AU)",
+                    genre: "Anime AU (Alternate Universe)",
+                    animeSeries: "Jujutsu Kaisen",
+                    auSetting: "Office / Kantoran AU",
+                    worldNotes: "Perusahaan agensi kreatif Tokyo. Lantai 14 adalah divisi strategi yang selalu sibuk menghadapi tenggat waktu klien. Mesin kopi di pantry sering rusak.",
+                    characters: [
+                        {
+                            id: "char-gojo",
+                            name: "Gojo Satoru",
+                            animeOrigin: "Jujutsu Kaisen",
+                            style: "Santai, usil, percaya diri berlebihan, suka bercanda di saat genting tapi tajam saat serius",
+                            desc: "Direktur Kreatif jenius yang sering datang telat sambil membawa camilan manis, namun selalu menyelesaikan krisis klien dalam sekejap.",
+                            avatarUrl: ""
+                        },
+                        {
+                            id: "char-megumi",
+                            name: "Megumi Fushiguro",
+                            animeOrigin: "Jujutsu Kaisen",
+                            style: "Singkat, datar, pragmatis, mudah menghela napas menghadapi tingkah Gojo",
+                            desc: "Analis riset berbakat yang realistis, sangat peduli pada rekan timnya meski ekspresinya selalu tampak datar.",
+                            avatarUrl: ""
+                        }
+                    ],
+                    chapters: [
+                        {
+                            id: "chap-jjk-1",
+                            title: "Bab 1: Kopi Hitam dan Proposal Tengah Malam",
+                            content: "Jam dinding ruang rapat sudah menunjuk angka sebelas malam ketika pintu kaca digeser tanpa ketukan.\n\nMegumi bahkan tidak perlu menoleh untuk tahu siapa yang datang membawa dua kantong plastik berisi daifuku stroberi di tengah tenggat waktu presentasi besok pagi."
+                        }
+                    ],
+                    activeChapterId: "chap-jjk-1"
+                }
+            ],
+            activeNovelId: "novel-1",
+            tone: "melankolis",
+            pov: "Orang Pertama ('Aku')",
+            balance: "seimbang",
+            theme: "light",
+            lastGeneratedText: ""
         };
 
-        function getActiveNovel() {
-            return appState.novels.find(n => n.id === appState.activeNovelId) || appState.novels[0];
-        }
-
-        function saveState() {
-            const activeNovel = getActiveNovel();
-            if (activeNovel) {
-                activeNovel.updatedAt = new Date().toISOString();
-            }
-            try {
-                localStorage.setItem('novelist_ai_studio_v3', JSON.stringify(appState));
-            } catch (e) {
-                console.warn("Penyimpanan lokal penuh (kemungkinan gambar besar):", e);
-            }
-            updateNovelsBadge();
-        }
+        let appState = loadState();
 
         function loadState() {
             try {
-                const saved = localStorage.getItem('novelist_ai_studio_v3');
+                const saved = localStorage.getItem("novelist_ai_studio_v3");
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     if (parsed && Array.isArray(parsed.novels) && parsed.novels.length > 0) {
-                        appState = { ...appState, ...parsed };
+                        return parsed;
                     }
                 }
             } catch (e) {
-                console.error("Gagal memuat state:", e);
+                console.warn("Gagal memuat state tersimpan:", e);
             }
-
-            if (!appState.novels || appState.novels.length === 0) {
-                const defaultNovel = createNovelObject("Hujan di Bulan Desember", "Romansa / Drama");
-                defaultNovel.activeChapterId = defaultNovel.chapters[0].id;
-                const demoAUNovel = createNovelObject("Lembur di Shibuya", "Anime AU (Alternate Universe)", "Jujutsu Kaisen", "Office / Kantoran AU");
-                demoAUNovel.activeChapterId = demoAUNovel.chapters[0].id;
-                appState.novels = [defaultNovel, demoAUNovel];
-                appState.activeNovelId = defaultNovel.id;
-                saveState();
-            }
-
-            if (!appState.activeNovelId || !appState.novels.some(n => n.id === appState.activeNovelId)) {
-                appState.activeNovelId = appState.novels[0].id;
-            }
-
-            loadActiveNovelUI();
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
         }
 
-        function loadActiveNovelUI() {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return;
+        function saveState() {
+            try {
+                localStorage.setItem("novelist_ai_studio_v3", JSON.stringify(appState));
+            } catch (e) {
+                console.warn("Penyimpanan lokal penuh atau gagal:", e);
+            }
+        }
 
-            document.getElementById('active-novel-header-title').textContent = activeNovel.title;
-            document.getElementById('active-novel-header-genre').textContent = activeNovel.animeSeries
-                ? `AU: ${activeNovel.animeSeries}`
-                : activeNovel.genre;
+        function getActiveNovel() {
+            let novel = appState.novels.find(n => n.id === appState.activeNovelId);
+            if (!novel && appState.novels.length > 0) {
+                novel = appState.novels[0];
+                appState.activeNovelId = novel.id;
+            }
+            return novel;
+        }
 
-            const auPanel = document.getElementById('anime-au-badge-panel');
-            if (activeNovel.genre === 'Anime AU (Alternate Universe)' || activeNovel.animeSeries) {
-                auPanel.classList.remove('hidden');
-                document.getElementById('au-panel-series').textContent = activeNovel.animeSeries || 'Anime AU';
-                document.getElementById('au-panel-setting').textContent = activeNovel.auSetting || 'Alternate Universe';
+        function getActiveChapter() {
+            const novel = getActiveNovel();
+            if (!novel) return null;
+            let chap = novel.chapters.find(c => c.id === novel.activeChapterId);
+            if (!chap && novel.chapters.length > 0) {
+                chap = novel.chapters[0];
+                novel.activeChapterId = chap.id;
+            }
+            return chap;
+        }
+
+        // ==========================================
+        // 2. INISIALISASI UI & NAVIGASI
+        // ==========================================
+        window.onload = function () {
+            setTheme(appState.theme || 'light');
+            document.getElementById('tone-select').value = appState.tone || 'melankolis';
+            document.getElementById('pov-select').value = appState.pov || "Orang Pertama ('Aku')";
+            setBalance(appState.balance || 'seimbang');
+            loadActiveNovelToUI();
+        };
+
+        function loadActiveNovelToUI() {
+            const novel = getActiveNovel();
+            if (!novel) return;
+
+            document.getElementById('active-novel-header-title').textContent = novel.title;
+            document.getElementById('active-novel-header-genre').textContent = novel.genre || "Fiksi";
+            document.getElementById('nav-novel-badge').textContent = appState.novels.length;
+            document.getElementById('world-notes').value = novel.worldNotes || "";
+
+            const auBadge = document.getElementById('anime-au-badge-panel');
+            if (novel.genre === "Anime AU (Alternate Universe)" && novel.animeSeries) {
+                auBadge.classList.remove('hidden');
+                document.getElementById('au-panel-series').textContent = novel.animeSeries;
+                document.getElementById('au-panel-setting').textContent = novel.auSetting || "Alternate Universe";
+                document.getElementById('char-anime-origin').value = novel.animeSeries;
             } else {
-                auPanel.classList.add('hidden');
+                auBadge.classList.add('hidden');
             }
 
-            if (!activeNovel.chapters || activeNovel.chapters.length === 0) {
-                const newChap = { id: 'chap-' + Date.now(), title: 'Bab 1: Awal Cerita', content: '' };
-                activeNovel.chapters = [newChap];
-                activeNovel.activeChapterId = newChap.id;
-            }
-            if (!activeNovel.activeChapterId || !activeNovel.chapters.some(c => c.id === activeNovel.activeChapterId)) {
-                activeNovel.activeChapterId = activeNovel.chapters[0].id;
-            }
-
-            document.getElementById('world-notes').value = activeNovel.worldNotes || '';
             renderChapters();
-            loadActiveChapter();
             renderCharacters();
-            updateNovelsBadge();
+            loadActiveChapter();
             updateSystemPromptPreview();
         }
 
-        // ==========================================
-        // 2. MANAJEMEN RAK NOVEL (BUAT & KELOLA)
-        // ==========================================
         function toggleNovelsModal() {
             const modal = document.getElementById('novels-modal');
             modal.classList.toggle('hidden');
             if (!modal.classList.contains('hidden')) {
-                toggleNewNovelAnimeField();
                 renderSavedNovelsList();
+                toggleNewNovelAnimeField();
             }
         }
 
         function toggleNewNovelAnimeField() {
             const genre = document.getElementById('new-novel-genre').value;
-            const animeBox = document.getElementById('new-novel-anime-box');
-            if (genre === 'Anime AU (Alternate Universe)') {
-                animeBox.classList.remove('hidden');
+            const box = document.getElementById('new-novel-anime-box');
+            if (genre === "Anime AU (Alternate Universe)") {
+                box.classList.remove('hidden');
             } else {
-                animeBox.classList.add('hidden');
+                box.classList.add('hidden');
             }
-        }
-
-        function updateNovelsBadge() {
-            const badge = document.getElementById('nav-novel-badge');
-            if (badge) badge.textContent = appState.novels.length;
-            const countEl = document.getElementById('saved-novels-count');
-            if (countEl) countEl.textContent = appState.novels.length;
         }
 
         function createNewNovel() {
             const titleInput = document.getElementById('new-novel-title');
-            const genreSelect = document.getElementById('new-novel-genre');
-            const animeSeriesInput = document.getElementById('new-novel-anime-series');
-            const auSettingSelect = document.getElementById('new-novel-au-setting');
+            const genre = document.getElementById('new-novel-genre').value;
+            const animeSeries = document.getElementById('new-novel-anime-series').value.trim();
+            const auSetting = document.getElementById('new-novel-au-setting').value;
+            const title = titleInput.value.trim() || (animeSeries ? `Kisah AU ${animeSeries}` : "Novel Tanpa Judul");
 
-            const title = titleInput.value.trim();
-            const genre = genreSelect.value;
-            const animeSeries = animeSeriesInput.value.trim();
-            const auSetting = auSettingSelect.value;
-
-            if (!title) {
-                showToast("Masukkan judul novel baru terlebih dahulu!", "warning");
-                titleInput.focus();
-                return;
-            }
-
-            if (genre === 'Anime AU (Alternate Universe)' && !animeSeries) {
-                showToast("Masukkan judul serial anime asalnya (misal: Haikyuu!!)", "warning");
-                animeSeriesInput.focus();
-                return;
-            }
-
-            const newNovel = createNovelObject(title, genre, animeSeries, auSetting);
-            newNovel.activeChapterId = newNovel.chapters[0].id;
+            const newChapId = "chap-" + Date.now();
+            const newNovel = {
+                id: "novel-" + Date.now(),
+                title: title,
+                genre: genre,
+                animeSeries: genre === "Anime AU (Alternate Universe)" ? animeSeries : "",
+                auSetting: genre === "Anime AU (Alternate Universe)" ? auSetting : "",
+                worldNotes: genre === "Anime AU (Alternate Universe)" && animeSeries
+                    ? `Cerita AU dari serial anime ${animeSeries} dengan latar dunia ${auSetting}. Seluruh karakter mempertahankan sifat asli mereka.`
+                    : "",
+                characters: [],
+                chapters: [
+                    {
+                        id: newChapId,
+                        title: "Bab 1: Awal Cerita",
+                        content: ""
+                    }
+                ],
+                activeChapterId: newChapId
+            };
 
             appState.novels.unshift(newNovel);
             appState.activeNovelId = newNovel.id;
-
-            titleInput.value = '';
-            animeSeriesInput.value = '';
             saveState();
-            loadActiveNovelUI();
-            renderSavedNovelsList();
+
+            titleInput.value = "";
+            document.getElementById('new-novel-anime-series').value = "";
             toggleNovelsModal();
-            showToast(`Proyek "${title}" siap ditulis!`, "success");
+            loadActiveNovelToUI();
+            showToast(`Proyek "${title}" berhasil dibuat!`, "success");
         }
 
-        function selectNovel(novelId) {
+        function renderSavedNovelsList() {
+            const container = document.getElementById('saved-novels-list');
+            document.getElementById('saved-novels-count').textContent = appState.novels.length;
+            container.innerHTML = "";
+
+            appState.novels.forEach(novel => {
+                const isCurrent = novel.id === appState.activeNovelId;
+                const totalWords = novel.chapters.reduce((sum, ch) => {
+                    const words = (ch.content || "").trim().split(/\s+/).filter(Boolean).length;
+                    return sum + words;
+                }, 0);
+
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-xl border transition flex flex-col justify-between gap-2 ${isCurrent ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:border-indigo-300'}`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h5 class="font-bold text-xs text-slate-800 dark:text-slate-100 line-clamp-1">${escapeHtml(novel.title)}</h5>
+                            ${isCurrent ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-600 text-white shrink-0">Aktif</span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-0.5">${escapeHtml(novel.genre)}${novel.animeSeries ? ` • ${escapeHtml(novel.animeSeries)}` : ''}</p>
+                        <p class="text-[11px] text-slate-400 mt-1">${novel.chapters.length} Bab • ${totalWords} Kata • ${novel.characters.length} Tokoh</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <button onclick="switchNovel('${novel.id}')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                            ${isCurrent ? 'Sedang Dibuka' : 'Buka Naskah'}
+                        </button>
+                        ${appState.novels.length > 1 ? `<button onclick="deleteNovel('${novel.id}')" class="text-xs text-slate-400 hover:text-red-500 p-1" title="Hapus Novel"><i class="fa-solid fa-trash"></i></button>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function switchNovel(novelId) {
             appState.activeNovelId = novelId;
             saveState();
-            loadActiveNovelUI();
             toggleNovelsModal();
-            const active = getActiveNovel();
-            showToast(`Membuka novel: "${active.title}"`, "info");
+            loadActiveNovelToUI();
+            showToast("Berpindah proyek novel.", "info");
         }
 
-        function deleteNovel(novelId, event) {
-            event.stopPropagation();
+        function deleteNovel(novelId) {
             if (appState.novels.length <= 1) {
-                showToast("Minimal harus ada 1 proyek novel tersimpan!", "warning");
+                showToast("Minimal harus ada satu proyek novel.", "warning");
                 return;
             }
             appState.novels = appState.novels.filter(n => n.id !== novelId);
             if (appState.activeNovelId === novelId) {
                 appState.activeNovelId = appState.novels[0].id;
-                loadActiveNovelUI();
             }
             saveState();
             renderSavedNovelsList();
-            showToast("Novel berhasil dihapus dari rak.", "info");
-        }
-
-        function renderSavedNovelsList() {
-            const listEl = document.getElementById('saved-novels-list');
-            if (!listEl) return;
-            listEl.innerHTML = '';
-            updateNovelsBadge();
-
-            appState.novels.forEach(novel => {
-                const isCurrent = novel.id === appState.activeNovelId;
-                const totalWords = novel.chapters.reduce((sum, ch) => {
-                    const words = ch.content.trim() ? ch.content.trim().split(/\s+/).length : 0;
-                    return sum + words;
-                }, 0);
-
-                const card = document.createElement('div');
-                card.onclick = () => selectNovel(novel.id);
-                card.className = `p-3.5 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-2 ${
-                    isCurrent
-                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-400 dark:border-indigo-600 shadow-sm'
-                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-indigo-300'
-                }`;
-
-                card.innerHTML = `
-                    <div class="flex justify-between items-start gap-2">
-                        <div>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <h5 class="font-bold text-xs text-slate-800 dark:text-slate-100">${novel.title}</h5>
-                                ${isCurrent ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-600 text-white font-semibold">Aktif</span>' : ''}
-                            </div>
-                            <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-medium">
-                                ${novel.animeSeries ? `AU: ${novel.animeSeries}` : novel.genre}
-                            </span>
-                        </div>
-                        <button onclick="deleteNovel('${novel.id}', event)" class="text-slate-400 hover:text-red-500 p-1 rounded transition" title="Hapus Novel">
-                            <i class="fa-solid fa-trash-can text-xs"></i>
-                        </button>
-                    </div>
-                    <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
-                        <span><i class="fa-solid fa-file-lines mr-1"></i> ${novel.chapters.length} Bab</span>
-                        <span><i class="fa-solid fa-pen-nib mr-1"></i> ${totalWords} Kata</span>
-                    </div>
-                `;
-                listEl.appendChild(card);
-            });
+            loadActiveNovelToUI();
+            showToast("Proyek novel dihapus.", "info");
         }
 
         // ==========================================
-        // 3. MANAJEMEN BAB & EDITOR NASKAH
+        // 3. MANAJEMEN BAB & EDITOR
         // ==========================================
-        function getActiveChapter() {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return null;
-            return activeNovel.chapters.find(c => c.id === activeNovel.activeChapterId) || activeNovel.chapters[0];
-        }
-
         function renderChapters() {
-            const activeNovel = getActiveNovel();
-            const listEl = document.getElementById('chapter-list');
-            if (!listEl || !activeNovel) return;
-            listEl.innerHTML = '';
+            const novel = getActiveNovel();
+            const list = document.getElementById('chapter-list');
+            list.innerHTML = "";
 
-            activeNovel.chapters.forEach(chap => {
-                const isActive = chap.id === activeNovel.activeChapterId;
+            novel.chapters.forEach((chap, idx) => {
+                const isActive = chap.id === novel.activeChapterId;
+                const wordCount = (chap.content || "").trim().split(/\s+/).filter(Boolean).length;
+
                 const item = document.createElement('div');
+                item.className = `group flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition text-xs ${isActive ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'}`;
                 item.onclick = () => selectChapter(chap.id);
-                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs cursor-pointer transition ${
-                    isActive
-                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
-                        : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`;
                 item.innerHTML = `
-                    <span class="truncate pr-2"><i class="fa-regular fa-file-lines mr-1.5 opacity-75"></i>${chap.title || 'Bab Tanpa Judul'}</span>
-                    ${activeNovel.chapters.length > 1 ? `
-                        <button onclick="deleteChapter('${chap.id}', event)" class="opacity-0 group-hover:opacity-100 hover:text-red-300 transition px-1" title="Hapus Bab">
-                            <i class="fa-solid fa-trash-can text-[11px]"></i>
-                        </button>
-                    ` : ''}
+                    <div class="truncate pr-2">
+                        <div class="font-semibold truncate">${escapeHtml(chap.title || `Bab ${idx + 1}`)}</div>
+                        <div class="text-[10px] ${isActive ? 'text-indigo-200' : 'text-slate-400'}">${wordCount} kata</div>
+                    </div>
+                    ${novel.chapters.length > 1 ? `<button onclick="event.stopPropagation(); deleteChapter('${chap.id}')" class="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-black/20 transition" title="Hapus Bab"><i class="fa-solid fa-trash text-[11px]"></i></button>` : ''}
                 `;
-                listEl.appendChild(item);
+                list.appendChild(item);
             });
         }
 
         function loadActiveChapter() {
             const chap = getActiveChapter();
             if (!chap) return;
-            document.getElementById('chapter-title-input').value = chap.title;
-            document.getElementById('novel-editor').value = chap.content;
+            document.getElementById('chapter-title-input').value = chap.title || "";
+            document.getElementById('novel-editor').value = chap.content || "";
             updateStats();
         }
 
+        function selectChapter(chapId) {
+            const novel = getActiveNovel();
+            novel.activeChapterId = chapId;
+            saveState();
+            renderChapters();
+            loadActiveChapter();
+        }
+
         function addNewChapter() {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return;
-            const num = activeNovel.chapters.length + 1;
+            const novel = getActiveNovel();
+            const num = novel.chapters.length + 1;
             const newChap = {
-                id: 'chap-' + Date.now(),
-                title: `Bab ${num}: Bagian Baru`,
-                content: ''
+                id: "chap-" + Date.now(),
+                title: `Bab ${num}: Tanpa Judul`,
+                content: ""
             };
-            activeNovel.chapters.push(newChap);
-            activeNovel.activeChapterId = newChap.id;
+            novel.chapters.push(newChap);
+            novel.activeChapterId = newChap.id;
             saveState();
             renderChapters();
             loadActiveChapter();
-            showToast(`Bab ${num} ditambahkan!`, "success");
+            showToast(`Bab ${num} ditambahkan.`, "success");
         }
 
-        function selectChapter(id) {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return;
-            activeNovel.activeChapterId = id;
-            saveState();
-            renderChapters();
-            loadActiveChapter();
-        }
-
-        function deleteChapter(id, event) {
-            event.stopPropagation();
-            const activeNovel = getActiveNovel();
-            if (!activeNovel || activeNovel.chapters.length <= 1) return;
-            activeNovel.chapters = activeNovel.chapters.filter(c => c.id !== id);
-            if (activeNovel.activeChapterId === id) {
-                activeNovel.activeChapterId = activeNovel.chapters[0].id;
+        function deleteChapter(chapId) {
+            const novel = getActiveNovel();
+            if (novel.chapters.length <= 1) return;
+            novel.chapters = novel.chapters.filter(c => c.id !== chapId);
+            if (novel.activeChapterId === chapId) {
+                novel.activeChapterId = novel.chapters[0].id;
             }
             saveState();
             renderChapters();
             loadActiveChapter();
+            showToast("Bab dihapus.", "info");
         }
 
         function updateChapterTitle() {
@@ -835,77 +832,169 @@
             chap.content = document.getElementById('novel-editor').value;
             saveState();
             updateStats();
+            renderChapters();
         }
 
         function updateStats() {
             const text = document.getElementById('novel-editor').value.trim();
-            const words = text ? text.split(/\s+/).length : 0;
-            const readTime = Math.ceil(words / 200);
+            const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+            const minutes = Math.max(1, Math.ceil(words / 200));
             document.getElementById('word-count').textContent = `${words} Kata`;
-            document.getElementById('read-time').textContent = `${readTime} Menit Baca`;
+            document.getElementById('read-time').textContent = `${words === 0 ? 0 : minutes} Menit Baca`;
+        }
+
+        function saveWorldNotes() {
+            const novel = getActiveNovel();
+            if (!novel) return;
+            novel.worldNotes = document.getElementById('world-notes').value;
+            saveState();
+            updateSystemPromptPreview();
         }
 
         // ==========================================
-        // 4. SMART PROMPT ENGINE & GEMINI TEXT API
+        // 4. MANAJEMEN KARAKTER & VISUAL ANIME
         // ==========================================
-        function buildDynamicSystemPrompt() {
-            const activeNovel = getActiveNovel();
-            const tone = document.getElementById('tone-select').value;
-            const pov = document.getElementById('pov-select').value;
-            const balance = appState.writingBalance;
+        function renderCharacters() {
+            const novel = getActiveNovel();
+            const list = document.getElementById('character-list');
+            list.innerHTML = "";
 
-            const toneRules = {
-                'melankolis': 'Gunakan bahasa puitis, lembut, penuh nuansa perasaan, metafora alam, dan alur lambat yang menyentuh hati.',
-                'santai': 'Gunakan bahasa Indonesia modern sehari-hari yang alami, luwes, mengalir (gaya novel metropop), tidak kaku seperti buku teks.',
-                'tegang': 'Gunakan kalimat efektif, atmosfer mencekam, fokus pada detail sensorik (suara, bayangan, detak jantung), dan bangun ketegangan perlahan.',
-                'epik': 'Gunakan pilihan kata yang megah, deskripsi dunia yang kaya, dan narasi berwibawa khas novel fantasi klasik.',
-                'hangat': 'Gunakan nada bercerita yang akrab, menenangkan, penuh empati, dan fokus pada interaksi manusiawi yang hangat.'
-            };
-
-            const balanceRules = {
-                'deskripsi': 'Perkaya narasi dengan deskripsi lingkungan, ekspresi mikro, dan suasana sekitar (70% narasi, 30% dialog).',
-                'seimbang': 'Seimbangkan antara dialog karakter yang hidup dan deskripsi tindakan/suasana (50% narasi, 50% dialog).',
-                'dialog': 'Fokus pada percakapan dinamis antar tokoh yang memajukan plot, diselingi bahasa tubuh singkat (30% narasi, 70% dialog).'
-            };
-
-            let prompt = `PERAN: Kamu adalah seorang novelis profesional Indonesia pemenang penghargaan sastra. Tugasmu menulis adegan novel yang sangat alami, emosional, hidup, dan sama sekali TIDAK kaku seperti buatan AI.\n\n`;
-            prompt += `ATURAN WAJIB PENULISAN:\n`;
-            prompt += `1. SHOW, DON'T TELL: Jangan pernah menulis "Dia marah" atau "Dia sedih". Gambarkan melalui bahasa tubuh, nada suara, tarikan napas, atau reaksi fisik.\n`;
-            prompt += `2. SUDUT PANDANG (POV): Konsisten gunakan ${pov}.\n`;
-            prompt += `3. GAYA BAHASA (TONE): ${toneRules[tone]}\n`;
-            prompt += `4. KOMPOSISI: ${balanceRules[balance]}\n`;
-            prompt += `5. HINDARI KLISE AI: Jangan gunakan kata pembuka/penutup meta seperti "Tentu, ini ceritanya" atau kesimpulan moral di akhir paragraf. Langsung tulis isi novelnya!\n\n`;
-
-            if (activeNovel) {
-                prompt += `KONTEKS PROYEK NOVEL:\n- Judul: ${activeNovel.title}\n- Genre: ${activeNovel.genre}\n`;
-                if (activeNovel.animeSeries) {
-                    prompt += `- PROTOKOL ANIME AU (ANTI-OOC): Ini adalah cerita Alternate Universe dari anime "${activeNovel.animeSeries}" dengan latar "${activeNovel.auSetting}". Kamu WAJIB menjaga kepribadian inti (canon personality), cara berpikir, pola bicara, dan dinamika hubungan setiap karakter tetap 100% akurat seperti versi asli animenya!\n`;
-                }
-                if (activeNovel.worldNotes && activeNovel.worldNotes.trim()) {
-                    prompt += `- Catatan Dunia/Latar:\n${activeNovel.worldNotes}\n`;
-                }
-                if (activeNovel.characters && activeNovel.characters.length > 0) {
-                    prompt += `\nPROFIL TOKOH (WAJIB DIPATUHI):\n`;
-                    activeNovel.characters.forEach(c => {
-                        prompt += `• ${c.name}${c.animeOrigin ? ` (${c.animeOrigin})` : ''}: ${c.desc} | Gaya bicara: ${c.style}\n`;
-                    });
-                }
+            if (!novel.characters || novel.characters.length === 0) {
+                list.innerHTML = `<p class="text-center text-[11px] text-slate-400 py-4">Belum ada tokoh tersimpan.</p>`;
+                return;
             }
 
-            return prompt;
+            novel.characters.forEach(char => {
+                const card = document.createElement('div');
+                card.className = "p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 space-y-1.5 relative group";
+                card.innerHTML = `
+                    <div class="flex items-start gap-2.5">
+                        ${char.avatarUrl ? `<img src="${char.avatarUrl}" alt="${escapeHtml(char.name)}" class="w-12 h-12 rounded-lg object-cover border border-indigo-300 dark:border-indigo-700 shrink-0">` : `<div class="w-10 h-10 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center font-bold text-xs shrink-0">${escapeHtml(char.name.charAt(0).toUpperCase())}</div>`}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1">
+                                <h4 class="font-bold text-xs truncate">${escapeHtml(char.name)}</h4>
+                                <button onclick="deleteCharacter('${char.id}')" class="text-slate-400 hover:text-red-500 text-xs px-1" title="Hapus Tokoh"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                            ${char.animeOrigin ? `<span class="inline-block text-[10px] px-1.5 py-0.2 rounded bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-medium">${escapeHtml(char.animeOrigin)}</span>` : ''}
+                        </div>
+                    </div>
+                    ${char.style ? `<p class="text-[11px] text-indigo-600 dark:text-indigo-400 leading-snug"><i class="fa-solid fa-comment-dots mr-1"></i>${escapeHtml(char.style)}</p>` : ''}
+                    ${char.desc ? `<p class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">${escapeHtml(char.desc)}</p>` : ''}
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function addCharacter() {
+            const name = document.getElementById('char-name').value.trim();
+            const animeOrigin = document.getElementById('char-anime-origin').value.trim();
+            const style = document.getElementById('char-style').value.trim();
+            const desc = document.getElementById('char-desc').value.trim();
+
+            if (!name) {
+                showToast("Masukkan nama tokoh terlebih dahulu!", "warning");
+                return;
+            }
+
+            const novel = getActiveNovel();
+            novel.characters.push({
+                id: "char-" + Date.now(),
+                name,
+                animeOrigin,
+                style,
+                desc,
+                avatarUrl: pendingCharAvatarUrl || ""
+            });
+            saveState();
+
+            document.getElementById('char-name').value = "";
+            document.getElementById('char-style').value = "";
+            document.getElementById('char-desc').value = "";
+            document.getElementById('char-visual-prompt').value = "";
+            clearCharacterPreviewImage();
+
+            renderCharacters();
+            updateSystemPromptPreview();
+            showToast(`Tokoh "${name}" disimpan ke Story Bible!`, "success");
+        }
+
+        function deleteCharacter(charId) {
+            const novel = getActiveNovel();
+            novel.characters = novel.characters.filter(c => c.id !== charId);
+            saveState();
+            renderCharacters();
+            updateSystemPromptPreview();
+        }
+
+        function clearCharacterPreviewImage() {
+            pendingCharAvatarUrl = "";
+            document.getElementById('char-img-preview').src = "";
+            document.getElementById('char-img-preview-box').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 5. SYSTEM PROMPT BUILDER & GEMINI API
+        // ==========================================
+        function buildDynamicSystemPrompt() {
+            const novel = getActiveNovel();
+            const tone = document.getElementById('tone-select').value;
+            const pov = document.getElementById('pov-select').value;
+            const balance = appState.balance || 'seimbang';
+
+            const toneMap = {
+                melankolis: "Melankolis, puitis, menyentuh perasaan, dengan metafora halus yang tidak berlebihan.",
+                santai: "Santai, mengalir alami seperti novel metropop Indonesia modern, dialog terasa hidup dan tidak kaku.",
+                tegang: "Tegang, atmosferik, membangun ketegangan perlahan lewat detail sensorik dan ritme kalimat.",
+                epik: "Epik, berwibawa, kaya deskripsi dunia dan emosi mendalam.",
+                hangat: "Hangat, akrab, menenangkan, penuh empati dan interaksi manusiawi."
+            };
+
+            const balanceMap = {
+                deskripsi: "Perbanyak narasi deskriptif, suasana lingkungan, dan monolog batin tokoh.",
+                seimbang: "Seimbangkan antara dialog natural dan narasi deskriptif ('Show, Don't Tell').",
+                dialog: "Fokus pada percakapan dinamis antar tokoh yang diselingi gestur dan ekspresi wajah."
+            };
+
+            let charLore = "Belum ada profil tokoh spesifik.";
+            if (novel.characters && novel.characters.length > 0) {
+                charLore = novel.characters.map(c =>
+                    `- ${c.name}${c.animeOrigin ? ` (Karakter dari anime ${c.animeOrigin})` : ''}: Gaya bicara [${c.style || 'natural'}]. Kepribadian & Peran: ${c.desc || '-'}`
+                ).join("\n");
+            }
+
+            let animeAuRules = "";
+            if (novel.genre === "Anime AU (Alternate Universe)" && novel.animeSeries) {
+                animeAuRules = `\nATURAN KHUSUS ANIME AU (ANTI-OOC / IN-CHARACTER):
+- Ini adalah cerita Alternate Universe (AU) dari serial anime "${novel.animeSeries}" dengan latar "${novel.auSetting || 'AU Modern'}".
+- WAJIB menjaga kepribadian inti, cara berpikir, kebiasaan ikonik, dan dinamika hubungan tiap karakter agar tetap 100% sesuai versi asli anime "${novel.animeSeries}" (tidak Out-Of-Character / OOC), meskipun profesi atau dunia mereka berubah.`;
+            }
+
+            return `Kamu adalah seorang novelis profesional Indonesia yang menulis fiksi dengan bahasa sastra populer yang sangat natural, mengalir, emosional, dan sama sekali tidak kaku seperti terjemahan mesin.
+
+ATURAN PENULISAN UTAMA:
+1. Gunakan teknik "Show, Don't Tell": tunjukkan emosi karakter lewat bahasa tubuh, nada suara, tatapan mata, dan detail lingkungan, bukan sekadar menyebut "dia marah" atau "dia sedih".
+2. Hindari kalimat klise AI seperti "secara keseluruhan", "tidak dapat dipungkiri", atau ringkasan moral di akhir adegan.
+3. Sudut Pandang (POV): Gunakan ${pov} secara konsisten.
+4. Gaya Bahasa (Tone): ${toneMap[tone] || toneMap.melankolis}
+5. Komposisi Adegan: ${balanceMap[balance] || balanceMap.seimbang}
+${animeAuRules}
+
+STORY BIBLE & PROFIL TOKOH:
+Judul Proyek: ${novel.title} (${novel.genre})
+Latar Dunia: ${novel.worldNotes || "Latar realistis yang hidup."}
+Daftar Tokoh:
+${charLore}`;
         }
 
         function updateSystemPromptPreview() {
-            const previewEl = document.getElementById('modal-system-prompt-preview');
-            if (previewEl) {
-                previewEl.textContent = buildDynamicSystemPrompt();
-            }
+            const el = document.getElementById('modal-system-prompt-preview');
+            if (el) el.textContent = buildDynamicSystemPrompt();
         }
 
         async function callGeminiText(userPrompt, systemInstruction) {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
             const payload = {
-                contents: [{ parts: [{ text: userPrompt }] }],
+                contents: [{ role: "user", parts: [{ text: userPrompt }] }],
                 systemInstruction: { parts: [{ text: systemInstruction }] },
                 generationConfig: {
                     temperature: 0.82,
@@ -913,7 +1002,7 @@
                 }
             };
 
-            const delays = [1000, 2000, 4000, 8000, 16000];
+            const delays = [1000, 2000, 4000];
             for (let attempt = 0; attempt <= delays.length; attempt++) {
                 try {
                     const response = await fetch(url, {
@@ -921,11 +1010,14 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     });
-                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                    const data = await response.json();
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) {
+                        const errMsg = data?.error?.message || `HTTP ${response.status}`;
+                        throw new Error(errMsg);
+                    }
                     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
                     if (text) return text.trim();
-                    throw new Error("Respons teks kosong");
+                    throw new Error("Respons AI kosong atau terfilter");
                 } catch (err) {
                     if (attempt === delays.length) throw err;
                     await new Promise(r => setTimeout(r, delays[attempt]));
@@ -955,21 +1047,185 @@
                 document.getElementById('ai-output-card').classList.remove('hidden');
                 showToast("Adegan novel berhasil dibuat!", "success");
             } catch (err) {
-                showToast("Gagal menghubungi AI. Silakan coba lagi.", "error");
+                showToast(`Gagal merespons: ${err.message || 'Cek koneksi internet'}`, "error");
             } finally {
                 setLoading(false);
             }
         }
 
+        async function aiContinueStory() {
+            const editor = document.getElementById('novel-editor');
+            const currentText = editor.value.trim();
+            if (!currentText) {
+                showToast("Tulis minimal satu kalimat pembuka di editor terlebih dahulu!", "warning");
+                return;
+            }
+
+            setLoading(true, "Melanjutkan alur cerita...");
+            try {
+                const sysPrompt = buildDynamicSystemPrompt();
+                const context = currentText.slice(-1200);
+                const userPrompt = `Lanjutkan cerita novel berikut secara mulus dan alami sepanjang 2–3 paragraf berikutnya tanpa mengulang kalimat terakhir:\n\n"""\n${context}\n"""`;
+                const continuation = await callGeminiText(userPrompt, sysPrompt);
+
+                editor.value = currentText + "\n\n" + continuation;
+                handleEditorInput();
+                editor.scrollTop = editor.scrollHeight;
+                showToast("Cerita berhasil dilanjutkan!", "success");
+            } catch (err) {
+                showToast(`Gagal melanjutkan: ${err.message || 'Coba lagi'}`, "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function aiShowDontTell() {
+            const editor = document.getElementById('novel-editor');
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            const selectedText = editor.value.substring(start, end).trim();
+
+            if (!selectedText) {
+                showToast("Blok (sorot) dulu kalimat di area naskah yang ingin diperdalam!", "warning");
+                return;
+            }
+
+            setLoading(true, "Memperdalam emosi (Show, Don't Tell)...");
+            try {
+                const sysPrompt = buildDynamicSystemPrompt();
+                const userPrompt = `Ubah bagian naskah berikut menggunakan teknik sastra "Show, Don't Tell" agar lebih emosional, sinematik, dan hidup tanpa mengubah makna kejadiannya. Langsung berikan hasil revisinya saja:\n\n"${selectedText}"`;
+                const rewritten = await callGeminiText(userPrompt, sysPrompt);
+
+                editor.value = editor.value.substring(0, start) + rewritten + editor.value.substring(end);
+                handleEditorInput();
+                showToast("Kalimat berhasil diperdalam!", "success");
+            } catch (err) {
+                showToast(`Gagal memperdalam teks: ${err.message || 'Coba lagi'}`, "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function autoImportAnimeCharacter() {
+            const query = document.getElementById('anime-char-import-input').value.trim();
+            if (!query) {
+                showToast("Ketik nama karakter & animenya (misal: Levi Ackerman Attack on Titan)", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-import-anime-char');
+            btn.disabled = true;
+            setLoading(true, `Menganalisis kepribadian asli ${query}...`);
+
+            try {
+                const sysPrompt = "Kamu adalah ensiklopedia karakter anime. Berikan profil kepribadian canon yang akurat dalam bahasa Indonesia agar penulis fanfiction/AU tidak membuat karakter menjadi OOC (Out-Of-Character). Balas HANYA dalam format JSON valid tanpa markdown.";
+                const userPrompt = `Berikan data profil karakter anime untuk: "${query}".
+Format JSON wajib:
+{
+  "name": "Nama Lengkap Karakter",
+  "animeOrigin": "Judul Serial Anime",
+  "style": "Gaya bicara khas, nada suara, dan kebiasaan ikoniknya (maks 15 kata)",
+  "desc": "Sifat inti canon, prinsip hidup, dan cara bersikap terhadap orang lain (maks 35 kata)"
+}`;
+                const raw = await callGeminiText(userPrompt, sysPrompt);
+                const cleanJson = raw.replace(/```json|```/gi, '').trim();
+                const parsed = JSON.parse(cleanJson);
+
+                document.getElementById('char-name').value = parsed.name || query;
+                document.getElementById('char-anime-origin').value = parsed.animeOrigin || "";
+                document.getElementById('char-style').value = parsed.style || "";
+                document.getElementById('char-desc').value = parsed.desc || "";
+                document.getElementById('anime-char-import-input').value = "";
+                showToast(`Profil canon "${parsed.name}" berhasil dimuat! Klik Simpan Tokoh.`, "success");
+            } catch (err) {
+                showToast(`Gagal mengimpor karakter: ${err.message || 'Coba nama yang lebih spesifik'}`, "error");
+            } finally {
+                btn.disabled = false;
+                setLoading(false);
+            }
+        }
+
+        async function generateCharacterPortrait() {
+            const novel = getActiveNovel();
+            const charName = document.getElementById('char-name').value.trim() || "Original Anime Character";
+            const animeOrigin = document.getElementById('char-anime-origin').value.trim() || novel.animeSeries || "Modern Anime";
+            const visualDesc = document.getElementById('char-visual-prompt').value.trim();
+
+            if (!visualDesc) {
+                showToast("Tulis ciri fisik & pakaian karakter terlebih dahulu!", "warning");
+                document.getElementById('char-visual-prompt').focus();
+                return;
+            }
+
+            const targetAnime = animeOrigin;
+            const imagePrompt = `High quality anime character portrait illustration of ${charName}, drawn strictly in the iconic official anime art style, linework, shading, and color palette of "${targetAnime}". Character appearance: ${visualDesc}. Clean bust-up character design sheet portrait, expressive eyes, detailed hair and outfit, soft studio background, no text or watermarks.`;
+
+            const btn = document.getElementById('btn-gen-char-img');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menggambar Karakter...';
+            setLoading(true, `Menggambar desain karakter gaya ${targetAnime}...`);
+
+            const delays = [1000, 2000, 4000];
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL_NAME}:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ role: 'user', parts: [{ text: imagePrompt }] }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE']
+                    }
+                };
+
+                let base64Data = null;
+                let mimeType = "image/png";
+                for (let attempt = 0; attempt <= delays.length; attempt++) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const result = await response.json().catch(() => ({}));
+                        if (!response.ok) {
+                            const errMsg = result?.error?.message || `HTTP ${response.status}`;
+                            throw new Error(errMsg);
+                        }
+                        const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                        if (imgPart?.inlineData?.data) {
+                            base64Data = imgPart.inlineData.data;
+                            mimeType = imgPart.inlineData.mimeType || "image/png";
+                            break;
+                        }
+                        throw new Error("Data gambar kosong dari server");
+                    } catch (err) {
+                        if (attempt === delays.length) throw err;
+                        await new Promise(r => setTimeout(r, delays[attempt]));
+                    }
+                }
+
+                pendingCharAvatarUrl = `data:${mimeType};base64,${base64Data}`;
+                document.getElementById('char-img-preview').src = pendingCharAvatarUrl;
+                document.getElementById('char-img-preview-box').classList.remove('hidden');
+                showToast(`Desain visual gaya "${targetAnime}" berhasil dibuat!`, "success");
+            } catch (error) {
+                showToast(`Gagal membuat gambar: ${error.message || 'Coba lagi'}`, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Gambar Desain Anime';
+                setLoading(false);
+            }
+        }
+
+        // ==========================================
+        // 6. HELPER UI, TEMA, & EXPORT
+        // ==========================================
         function insertToEditor() {
             if (!appState.lastGeneratedText) return;
             const editor = document.getElementById('novel-editor');
-            const current = editor.value;
-            const separator = current && !current.endsWith('\n\n') ? (current.endsWith('\n') ? '\n' : '\n\n') : '';
-            editor.value = current + separator + appState.lastGeneratedText;
+            const current = editor.value.trim();
+            editor.value = current ? current + "\n\n" + appState.lastGeneratedText : appState.lastGeneratedText;
             handleEditorInput();
             editor.scrollTop = editor.scrollHeight;
-            showToast("Paragraf ditambahkan ke naskah!", "success");
+            showToast("Narasi dimasukkan ke dalam naskah!", "success");
         }
 
         function copyGeneratedText() {
@@ -984,284 +1240,33 @@
         }
 
         function fillExampleIdea() {
-            const activeNovel = getActiveNovel();
-            if (activeNovel && activeNovel.animeSeries) {
-                document.getElementById('scene-idea-input').value = `Suasana ruangan mendadak hening saat laporan bulanan salah hitung. Karakter utama tetap tenang dan membereskannya dengan gaya khasnya yang dingin tapi peduli.`;
+            const novel = getActiveNovel();
+            if (novel.genre === "Anime AU (Alternate Universe)") {
+                document.getElementById('scene-idea-input').value = "Hujan deras di luar kantor. Gojo menyodorkan sekotak kue manis ke meja Megumi yang sedang pusing mengejar revisi klien, lalu bercanda soal rencana kabur makan malam bersama.";
             } else {
-                document.getElementById('scene-idea-input').value = `Raka tidak sengaja bertabrakan dengan Nadia di depan toko buku tua saat hujan deras. Payung mereka jatuh, dan tatapan keduanya bertemu setelah tiga tahun berpisah.`;
+                document.getElementById('scene-idea-input').value = "Raka tanpa sengaja bertabrakan dengan Nadia di depan rak buku sastra. Buku yang mereka pegang terjatuh bersamaan, memicu percakapan canggung setelah tiga tahun berpisah.";
             }
         }
 
-        async function aiContinueStory() {
-            const editor = document.getElementById('novel-editor');
-            const content = editor.value.trim();
-            if (!content) {
-                showToast("Tulis minimal satu paragraf awal agar AI bisa melanjutkannya!", "warning");
-                return;
-            }
-
-            setLoading(true, "Melanjutkan alur cerita secara natural...");
-            try {
-                const sysPrompt = buildDynamicSystemPrompt();
-                const recentText = content.slice(-1500);
-                const userPrompt = `Lanjutkan cerita novel berikut secara mulus, alami, dan emosional (sekitar 2–3 paragraf lanjutan). Jangan mengulang kalimat terakhir:\n\n"""\n${recentText}\n"""`;
-                const continuation = await callGeminiText(userPrompt, sysPrompt);
-                
-                const separator = editor.value.endsWith('\n\n') ? '' : (editor.value.endsWith('\n') ? '\n' : '\n\n');
-                editor.value += separator + continuation;
-                handleEditorInput();
-                editor.scrollTop = editor.scrollHeight;
-                showToast("Cerita berhasil dilanjutkan!", "success");
-            } catch (err) {
-                showToast("Gagal melanjutkan cerita. Coba lagi.", "error");
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        async function aiShowDontTell() {
-            const editor = document.getElementById('novel-editor');
-            const start = editor.selectionStart;
-            const end = editor.selectionEnd;
-            const selectedText = editor.value.substring(start, end).trim();
-
-            if (!selectedText) {
-                showToast("Blok/pilih dulu kalimat di naskah yang ingin diperdalam!", "warning");
-                return;
-            }
-
-            setLoading(true, "Memperdalam deskripsi (Show, Don't Tell)...");
-            try {
-                const sysPrompt = buildDynamicSystemPrompt();
-                const userPrompt = `Ubah dan perdalam kutipan naskah berikut menggunakan teknik sastra "Show, Don't Tell" agar emosinya terasa hidup lewat bahasa tubuh, panca indera, dan suasana sekitar (pertahankan makna aslinya, langsung tulis hasilnya tanpa pengantar):\n\n"${selectedText}"`;
-                const improved = await callGeminiText(userPrompt, sysPrompt);
-
-                editor.value = editor.value.substring(0, start) + improved + editor.value.substring(end);
-                handleEditorInput();
-                showToast("Kalimat berhasil diperdalam!", "success");
-            } catch (err) {
-                showToast("Gagal memproses teks. Coba lagi.", "error");
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        // ==========================================
-        // 5. AUTO-IMPORT KARAKTER ANIME & PROFIL TOKOH
-        // ==========================================
-        async function autoImportAnimeCharacter() {
-            const query = document.getElementById('anime-char-import-input').value.trim();
-            if (!query) {
-                showToast("Ketik nama karakter dan animenya dulu!", "warning");
-                return;
-            }
-
-            const btn = document.getElementById('btn-import-anime-char');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-            setLoading(true, `Menganalisis kepribadian canon "${query}"...`);
-
-            try {
-                const prompt = `Analisis karakter anime berikut: "${query}". Berikan data kepribadian aslinya (canon) dalam format JSON murni tanpa markdown backtick dengan struktur persis:
-{"name": "Nama Lengkap Karakter", "animeOrigin": "Judul Anime", "style": "Gaya bicara khas, nada suara, dan kebiasaan ikonik singkat", "desc": "Ringkasan sifat asli (canon personality) yang wajib dipertahankan saat ditulis dalam cerita AU (maksimal 2 kalimat bahasa Indonesia)"}`;
-                
-                const raw = await callGeminiText(prompt, "Kamu adalah ensiklopedia karakter anime. Jawab HANYA dengan JSON valid.");
-                const cleanJson = raw.replace(/```json|```/g, '').trim();
-                const parsed = JSON.parse(cleanJson);
-
-                document.getElementById('char-name').value = parsed.name || query;
-                document.getElementById('char-anime-origin').value = parsed.animeOrigin || '';
-                document.getElementById('char-style').value = parsed.style || '';
-                document.getElementById('char-desc').value = parsed.desc || '';
-                document.getElementById('anime-char-import-input').value = '';
-                showToast(`Data canon "${parsed.name}" terisi! Klik Simpan Tokoh.`, "success");
-            } catch (err) {
-                showToast("Gagal mengambil profil otomatis. Pastikan nama karakter & anime jelas.", "error");
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Ambil';
-                setLoading(false);
-            }
-        }
-
-        function addCharacter() {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return;
-
-            const name = document.getElementById('char-name').value.trim();
-            const animeOrigin = document.getElementById('char-anime-origin').value.trim();
-            const style = document.getElementById('char-style').value.trim();
-            const desc = document.getElementById('char-desc').value.trim();
-            const visualNotes = document.getElementById('char-visual-prompt').value.trim();
-
-            if (!name) {
-                showToast("Nama tokoh wajib diisi!", "warning");
-                return;
-            }
-
-            activeNovel.characters.push({
-                id: 'char-' + Date.now(),
-                name,
-                animeOrigin: animeOrigin || (activeNovel.animeSeries || ''),
-                style: style || 'Natural sesuai situasi & sifat asli',
-                desc: desc || 'Mempertahankan kepribadian asli',
-                visualNotes: visualNotes || '',
-                avatarUrl: pendingCharAvatarUrl || ''
-            });
-
-            document.getElementById('char-name').value = '';
-            document.getElementById('char-anime-origin').value = '';
-            document.getElementById('char-style').value = '';
-            document.getElementById('char-desc').value = '';
-            document.getElementById('char-visual-prompt').value = '';
-            clearCharacterPreviewImage();
-
-            saveState();
-            renderCharacters();
-            updateSystemPromptPreview();
-            showToast(`Tokoh "${name}" disimpan ke ingatan AI!`, "success");
-        }
-
-        // Generate Desain Visual Karakter Baru (OC / AU) sesuai Art Style Anime
-        async function generateCharacterPortrait() {
-            const activeNovel = getActiveNovel();
-            const name = document.getElementById('char-name').value.trim() || "Karakter Baru";
-            const animeInput = document.getElementById('char-anime-origin').value.trim();
-            const targetAnime = animeInput || (activeNovel && activeNovel.animeSeries ? activeNovel.animeSeries : "Modern Anime");
-            const visualDesc = document.getElementById('char-visual-prompt').value.trim();
-            const charDesc = document.getElementById('char-desc').value.trim();
-
-            if (!visualDesc && !charDesc) {
-                showToast("Isi deskripsi ciri fisik / pakaian karakter dulu ya!", "warning");
-                document.getElementById('char-visual-prompt').focus();
-                return;
-            }
-
-            const btn = document.getElementById('btn-gen-char-img');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menggambar Karakter...';
-            setLoading(true, `Menggambar desain visual gaya anime ${targetAnime}...`);
-
-            const auSettingText = (activeNovel && activeNovel.auSetting) ? `Setting AU: ${activeNovel.auSetting}.` : '';
-            const imagePrompt = `High quality official anime character portrait illustration in the exact signature art style, linework, shading, eye design, and color palette of the anime "${targetAnime}". Character name: ${name}. Appearance and outfit details: ${visualDesc || charDesc}. ${auSettingText} Clean anime key visual portrait, upper body, expressive pose, detailed background, no text, no watermark.`;
-
-            const delays = [1000, 2000, 4000, 8000, 16000];
-            try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL_NAME}:generateContent?key=${apiKey}`;
-                const payload = {
-                    contents: [{ parts: [{ text: imagePrompt }] }],
-                    generationConfig: {
-                        responseModalities: ['TEXT', 'IMAGE']
-                    }
-                };
-
-                let base64Data = null;
-                for (let attempt = 0; attempt <= delays.length; attempt++) {
-                    try {
-                        const response = await fetch(url, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
-                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                        const result = await response.json();
-                        base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
-                        if (base64Data) break;
-                        throw new Error("Data gambar kosong");
-                    } catch (err) {
-                        if (attempt === delays.length) throw err;
-                        await new Promise(r => setTimeout(r, delays[attempt]));
-                    }
-                }
-
-                pendingCharAvatarUrl = `data:image/png;base64,${base64Data}`;
-                document.getElementById('char-img-preview').src = pendingCharAvatarUrl;
-                document.getElementById('char-img-preview-box').classList.remove('hidden');
-                showToast(`Desain visual gaya "${targetAnime}" berhasil dibuat!`, "success");
-            } catch (error) {
-                showToast("Gagal membuat gambar karakter. Coba lagi beberapa saat.", "error");
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Gambar Desain Anime';
-                setLoading(false);
-            }
-        }
-
-        function clearCharacterPreviewImage() {
-            pendingCharAvatarUrl = "";
-            document.getElementById('char-img-preview').src = "";
-            document.getElementById('char-img-preview-box').classList.add('hidden');
-        }
-
-        function deleteCharacter(id) {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return;
-            activeNovel.characters = activeNovel.characters.filter(c => c.id !== id);
-            saveState();
-            renderCharacters();
-            updateSystemPromptPreview();
-        }
-
-        function renderCharacters() {
-            const activeNovel = getActiveNovel();
-            const listEl = document.getElementById('character-list');
-            listEl.innerHTML = '';
-            if (!activeNovel) return;
-
-            activeNovel.characters.forEach(c => {
-                const card = document.createElement('div');
-                card.className = 'input-bg p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 space-y-2 relative group';
-                card.innerHTML = `
-                    ${c.avatarUrl ? `
-                        <div class="w-full h-36 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900">
-                            <img src="${c.avatarUrl}" alt="${c.name}" class="w-full h-full object-cover">
-                        </div>
-                    ` : ''}
-                    <div class="flex justify-between items-start gap-1">
-                        <div>
-                            <span class="font-bold text-xs text-indigo-600 dark:text-indigo-400">${c.name}</span>
-                            ${c.animeOrigin ? `<span class="block text-[10px] font-semibold text-purple-600 dark:text-purple-400"><i class="fa-solid fa-tv mr-1"></i>Gaya: ${c.animeOrigin}</span>` : ''}
-                        </div>
-                        <button onclick="deleteCharacter('${c.id}')" class="text-slate-400 hover:text-red-500 text-xs">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
-                    <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">${c.desc}</p>
-                    <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-                        <i class="fa-solid fa-comment-dots mr-1"></i> ${c.style}
-                    </div>
-                `;
-                listEl.appendChild(card);
-            });
-        }
-
-        function saveWorldNotes() {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return;
-            activeNovel.worldNotes = document.getElementById('world-notes').value;
-            saveState();
-            updateSystemPromptPreview();
-        }
-
-        // ==========================================
-        // 6. KONTROL UI, TEMA & EXPORT
-        // ==========================================
         function setBalance(val) {
-            appState.writingBalance = val;
+            appState.balance = val;
+            saveState();
             document.querySelectorAll('.balance-btn').forEach(btn => {
                 if (btn.dataset.val === val) {
-                    btn.className = 'balance-btn py-1.5 text-[11px] font-medium rounded-lg transition bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300';
+                    btn.className = "balance-btn py-1.5 text-[11px] font-medium rounded-lg transition bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300";
                 } else {
-                    btn.className = 'balance-btn py-1.5 text-[11px] font-medium rounded-lg transition text-slate-600 dark:text-slate-300';
+                    btn.className = "balance-btn py-1.5 text-[11px] font-medium rounded-lg transition text-slate-600 dark:text-slate-300";
                 }
             });
             updateSystemPromptPreview();
         }
 
         function setTheme(theme) {
+            appState.theme = theme;
+            saveState();
             const html = document.documentElement;
             const body = document.body;
-            
+
             html.classList.remove('dark');
             body.classList.remove('theme-sepia');
 
@@ -1273,31 +1278,40 @@
 
             document.querySelectorAll('.theme-btn').forEach(btn => {
                 if (btn.dataset.theme === theme) {
-                    btn.className = 'theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+                    btn.className = "theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm";
                 } else {
-                    btn.className = 'theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-500 dark:text-slate-400';
+                    btn.className = "theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-600 dark:text-slate-300";
                 }
             });
         }
 
+        let isFocusMode = false;
         function toggleFocusMode() {
-            appState.isFocusMode = !appState.isFocusMode;
+            isFocusMode = !isFocusMode;
             const left = document.getElementById('left-sidebar');
             const right = document.getElementById('right-sidebar');
             const btn = document.getElementById('focus-btn');
 
-            if (appState.isFocusMode) {
+            if (isFocusMode) {
                 left.classList.add('lg:hidden');
                 right.classList.add('lg:hidden');
-                btn.innerHTML = '<i class="fa-solid fa-compress"></i> <span class="hidden sm:inline">Keluar Fokus</span>';
-                btn.classList.add('bg-indigo-100', 'dark:bg-indigo-900/50', 'text-indigo-600');
-                showToast("Mode Fokus aktif. Selamat berkarya!", "info");
+                btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+                showToast("Mode Fokus aktif. Klik lagi untuk menampilkan panel.", "info");
             } else {
                 left.classList.remove('lg:hidden');
                 right.classList.remove('lg:hidden');
-                btn.innerHTML = '<i class="fa-solid fa-expand"></i> <span class="hidden sm:inline">Fokus</span>';
-                btn.classList.remove('bg-indigo-100', 'dark:bg-indigo-900/50', 'text-indigo-600');
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
             }
+        }
+
+        function toggleLeftSidebar() {
+            const left = document.getElementById('left-sidebar');
+            left.classList.toggle('-translate-x-full');
+        }
+
+        function toggleRightSidebar() {
+            const right = document.getElementById('right-sidebar');
+            right.classList.toggle('translate-x-full');
         }
 
         function switchLeftTab(tabName) {
@@ -1306,103 +1320,79 @@
 
             document.querySelectorAll('.left-tab-btn').forEach(btn => {
                 if (btn.dataset.tab === tabName) {
-                    btn.className = 'left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 transition';
+                    btn.className = "left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 transition";
                 } else {
-                    btn.className = 'left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+                    btn.className = "left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition";
                 }
             });
         }
 
-        function toggleLeftSidebar() {
-            const el = document.getElementById('left-sidebar');
-            el.classList.toggle('-translate-x-full');
-        }
-
-        function toggleRightSidebar() {
-            const el = document.getElementById('right-sidebar');
-            el.classList.toggle('translate-x-full');
-        }
-
         function togglePromptModal() {
-            updateSystemPromptPreview();
-            document.getElementById('prompt-modal').classList.toggle('hidden');
-        }
-
-        function setLoading(isLoading, text = "") {
-            const loader = document.getElementById('ai-loading-bar');
-            const btnGen = document.getElementById('btn-generate-scene');
-            const btnCont = document.getElementById('btn-continue');
-            const btnShow = document.getElementById('btn-show-dont-tell');
-
-            if (isLoading) {
-                document.getElementById('ai-loading-text').textContent = text;
-                loader.classList.remove('hidden');
-                btnGen.disabled = true;
-                btnCont.disabled = true;
-                btnShow.disabled = true;
-                btnGen.classList.add('opacity-60', 'cursor-not-allowed');
-            } else {
-                loader.classList.add('hidden');
-                btnGen.disabled = false;
-                btnCont.disabled = false;
-                btnShow.disabled = false;
-                btnGen.classList.remove('opacity-60', 'cursor-not-allowed');
+            const modal = document.getElementById('prompt-modal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                updateSystemPromptPreview();
             }
         }
 
         function exportNovel() {
-            const activeNovel = getActiveNovel();
-            if (!activeNovel) return;
+            const novel = getActiveNovel();
+            if (!novel) return;
 
-            let fullText = "========================================\n";
-            fullText += `   ${activeNovel.title.toUpperCase()}\n`;
-            fullText += `   Genre: ${activeNovel.genre}\n`;
-            fullText += "========================================\n\n";
-
-            activeNovel.chapters.forEach(chap => {
-                fullText += `${chap.title.toUpperCase()}\n`;
-                fullText += "----------------------------------------\n\n";
-                fullText += `${chap.content}\n\n\n`;
+            let fullText = `${novel.title.toUpperCase()}\nGenre: ${novel.genre}${novel.animeSeries ? ` (${novel.animeSeries} - ${novel.auSetting})` : ''}\n${"=".repeat(40)}\n\n`;
+            novel.chapters.forEach((ch, idx) => {
+                fullText += `${ch.title || `Bab ${idx + 1}`}\n${"-".repeat(30)}\n${ch.content || ""}\n\n\n`;
             });
 
-            const safeFilename = activeNovel.title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'naskah_novel';
-            const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
+            const blob = new Blob([fullText], { type: "text/plain;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${safeFilename}.txt`;
+            a.download = `${novel.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast(`Novel "${activeNovel.title}" berhasil diunduh (.txt)!`, "success");
+            showToast("Naskah novel berhasil diunduh (.txt)!", "success");
+        }
+
+        function setLoading(isLoading, text = "Memproses...") {
+            const bar = document.getElementById('ai-loading-bar');
+            const label = document.getElementById('ai-loading-text');
+            if (isLoading) {
+                label.textContent = text;
+                bar.classList.remove('hidden');
+            } else {
+                bar.classList.add('hidden');
+            }
         }
 
         function showToast(message, type = "info") {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            
             const colors = {
-                'success': 'bg-emerald-600 text-white',
-                'warning': 'bg-amber-500 text-white',
-                'error': 'bg-red-600 text-white',
-                'info': 'bg-slate-800 text-white'
+                success: "bg-emerald-600 text-white",
+                warning: "bg-amber-600 text-white",
+                error: "bg-red-600 text-white",
+                info: "bg-slate-800 text-white"
             };
-
-            toast.className = `${colors[type]} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
-            toast.innerHTML = `<span>${message}</span>`;
-            
+            toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
             container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
 
             setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
+                toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, 3500);
         }
 
-        // Jalankan inisialisasi saat halaman dimuat
-        window.onload = loadState;
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
     </script>
 </body>
 </html>
