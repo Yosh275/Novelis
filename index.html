@@ -469,7 +469,7 @@
         // ==========================================
         const apiKey = ""; // API Key otomatis disediakan oleh runtime environment
         const MODEL_NAME = "gemini-3-flash-preview";
-        const IMAGE_MODEL_NAME = "gemini-3.1-flash-image";
+        const IMAGE_MODELS = ["gemini-3.1-flash-image", "gemini-3.1-flash-lite-image"];
         let pendingCharAvatarUrl = "";
 
         const DEFAULT_STATE = {
@@ -1158,25 +1158,28 @@ Format JSON wajib:
             }
 
             const targetAnime = animeOrigin;
-            const imagePrompt = `High quality anime character portrait illustration of ${charName}, drawn strictly in the iconic official anime art style, linework, shading, and color palette of "${targetAnime}". Character appearance: ${visualDesc}. Clean bust-up character design sheet portrait, expressive eyes, detailed hair and outfit, soft studio background, no text or watermarks.`;
+            const imagePrompt = `Anime character portrait illustration of ${charName}, inspired by the art style and color palette of ${targetAnime}. Appearance: ${visualDesc}. Clean bust-up character design portrait, expressive anime eyes, detailed hair and outfit, soft studio background, no text.`;
 
             const btn = document.getElementById('btn-gen-char-img');
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menggambar Karakter...';
             setLoading(true, `Menggambar desain karakter gaya ${targetAnime}...`);
 
-            const delays = [1000, 2000, 4000];
-            try {
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL_NAME}:generateContent?key=${apiKey}`;
+            let generatedDataUrl = null;
+            let lastErrorMsg = "";
+
+            for (const modelName of IMAGE_MODELS) {
+                if (generatedDataUrl) break;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+                const modalitiesList = modelName === "gemini-3.1-flash-lite-image" ? ['TEXT', 'IMAGE'] : ['IMAGE'];
                 const payload = {
-                    contents: [{ role: 'user', parts: [{ text: imagePrompt }] }],
+                    contents: [{ parts: [{ text: imagePrompt }] }],
                     generationConfig: {
-                        responseModalities: ['IMAGE']
+                        responseModalities: modalitiesList
                     }
                 };
 
-                let base64Data = null;
-                let mimeType = "image/png";
+                const delays = [800, 1600];
                 for (let attempt = 0; attempt <= delays.length; attempt++) {
                     try {
                         const response = await fetch(url, {
@@ -1186,33 +1189,78 @@ Format JSON wajib:
                         });
                         const result = await response.json().catch(() => ({}));
                         if (!response.ok) {
-                            const errMsg = result?.error?.message || `HTTP ${response.status}`;
-                            throw new Error(errMsg);
+                            lastErrorMsg = result?.error?.message || `HTTP ${response.status}`;
+                            if (lastErrorMsg.toLowerCase().includes("permission") || response.status === 403 || response.status === 404) {
+                                break; // Langsung coba model cadangan tanpa menunggu retry
+                            }
+                            throw new Error(lastErrorMsg);
                         }
                         const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
                         if (imgPart?.inlineData?.data) {
-                            base64Data = imgPart.inlineData.data;
-                            mimeType = imgPart.inlineData.mimeType || "image/png";
+                            const mimeType = imgPart.inlineData.mimeType || "image/png";
+                            generatedDataUrl = `data:${mimeType};base64,${imgPart.inlineData.data}`;
                             break;
                         }
-                        throw new Error("Data gambar kosong dari server");
+                        throw new Error("Data gambar kosong");
                     } catch (err) {
-                        if (attempt === delays.length) throw err;
+                        lastErrorMsg = err.message || "Gagal memuat gambar";
+                        if (attempt === delays.length) break;
                         await new Promise(r => setTimeout(r, delays[attempt]));
                     }
                 }
+            }
 
-                pendingCharAvatarUrl = `data:${mimeType};base64,${base64Data}`;
-                document.getElementById('char-img-preview').src = pendingCharAvatarUrl;
-                document.getElementById('char-img-preview-box').classList.remove('hidden');
-                showToast(`Desain visual gaya "${targetAnime}" berhasil dibuat!`, "success");
+            try {
+                if (generatedDataUrl) {
+                    pendingCharAvatarUrl = generatedDataUrl;
+                    document.getElementById('char-img-preview').src = pendingCharAvatarUrl;
+                    document.getElementById('char-img-preview-box').classList.remove('hidden');
+                    showToast(`Desain visual gaya "${targetAnime}" berhasil dibuat!`, "success");
+                } else {
+                    // Fallback: Buat kartu potret vektor SVG anime kustom berbasis deskripsi via Gemini Text
+                    const fallbackAvatar = await generateAnimeSvgFallback(charName, targetAnime, visualDesc);
+                    pendingCharAvatarUrl = fallbackAvatar;
+                    document.getElementById('char-img-preview').src = pendingCharAvatarUrl;
+                    document.getElementById('char-img-preview-box').classList.remove('hidden');
+                    showToast(`Layanan gambar dibatasi (${lastErrorMsg}). Potret konsep anime dibuatkan otomatis!`, "info");
+                }
             } catch (error) {
-                showToast(`Gagal membuat gambar: ${error.message || 'Coba lagi'}`, "error");
+                showToast(`Gagal membuat visual: ${error.message || 'Coba lagi'}`, "error");
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Gambar Desain Anime';
                 setLoading(false);
             }
+        }
+
+        async function generateAnimeSvgFallback(charName, animeStyle, visualDesc) {
+            try {
+                const sysPrompt = "Kamu adalah ilustrator karakter anime vektor. Buat kode SVG bust-up potret karakter anime yang estetis, ekspresif, berwarna cerah sesuai deskripsi dan gaya anime yang diminta. Balas HANYA dengan tag <svg viewBox=\"0 0 300 300\" xmlns=\"http://www.w3.org/2000/svg\">...</svg> yang valid tanpa teks tambahan atau markdown.";
+                const userPrompt = `Buat ilustrasi potret anime SVG untuk karakter "${charName}" dengan gaya "${animeStyle}". Ciri visual: ${visualDesc}. Gunakan gradasi warna, rambut berlapis, mata anime berkilau, dan pakaian yang sesuai.`;
+                const svgRaw = await callGeminiText(userPrompt, sysPrompt);
+                const match = svgRaw.match(/<svg[\s\S]*?<\/svg>/i);
+                if (match && match[0]) {
+                    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(match[0]);
+                }
+            } catch (e) {
+                console.warn("SVG AI fallback gagal, menggunakan kartu karakter default:", e);
+            }
+
+            const initials = (charName || "OC").slice(0, 2).toUpperCase();
+            const defaultSvg = `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#4f46e5"/>
+                        <stop offset="100%" stop-color="#9333ea"/>
+                    </linearGradient>
+                </defs>
+                <rect width="300" height="300" fill="url(#bg)"/>
+                <circle cx="150" cy="115" r="52" fill="#fde68a" opacity="0.9"/>
+                <path d="M75 270 C75 205, 225 205, 225 270 Z" fill="#1e1b4b"/>
+                <text x="150" y="130" font-family="sans-serif" font-size="38" font-weight="bold" fill="#1e1b4b" text-anchor="middle">${initials}</text>
+                <text x="150" y="255" font-family="sans-serif" font-size="13" font-weight="bold" fill="#e0e7ff" text-anchor="middle">${escapeHtml(animeStyle.slice(0, 26))}</text>
+            </svg>`;
+            return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(defaultSvg);
         }
 
         // ==========================================
