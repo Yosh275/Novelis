@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novelist AI Studio - Ruang Menulis Novel Cerdas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Merriweather (untuk nuansa novel) & Inter (untuk UI) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar untuk kenyamanan membaca */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+
+        /* Tema Sepia Kustom */
+        .theme-sepia {
+            background-color: #f4ecd8;
+            color: #433422;
+        }
+        .theme-sepia .panel-bg {
+            background-color: #ebe0c5;
+            border-color: #d8c8a4;
+        }
+        .theme-sepia .editor-area {
+            background-color: #fbf6ea;
+            color: #3a2d1d;
+        }
+        .theme-sepia .input-bg {
+            background-color: #f9f3e3;
+            border-color: #d4c39c;
+            color: #433422;
+        }
+
+        /* Animasi Loading titik-titik */
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 h-screen flex flex-col overflow-hidden">
+
+    <!-- Notifikasi Toast (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal Kelola Novel (Buat Novel Baru & Daftar Novel Tersimpan) -->
+    <div id="novels-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-lg font-bold flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
+                    <i class="fa-solid fa-books"></i> Rak Buku & Proyek Novel Saya
+                </h3>
+                <button onclick="toggleNovelsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="py-4 overflow-y-auto space-y-5">
+                <!-- Form Buat Novel Baru -->
+                <div class="bg-indigo-50/60 dark:bg-indigo-950/30 p-4 rounded-xl border border-indigo-100 dark:border-indigo-900/50 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus-circle"></i> Buat Proyek Novel Baru
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <input type="text" id="new-novel-title" placeholder="Judul Novel / AU Baru..." class="sm:col-span-2 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select id="new-novel-genre" onchange="toggleNewNovelAnimeField()" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Anime AU (Alternate Universe)">Anime AU (Alternate Universe)</option>
+                            <option value="Romansa / Drama">Romansa / Drama</option>
+                            <option value="Metropop / Slice of Life">Metropop / Modern</option>
+                            <option value="Misteri / Thriller">Misteri / Thriller</option>
+                            <option value="Fantasi / Sci-Fi">Fantasi / Sci-Fi</option>
+                            <option value="Horor / Supranatural">Horor</option>
+                        </select>
+                    </div>
+                    <!-- Input Khusus Anime AU -->
+                    <div id="new-novel-anime-box" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input type="text" id="new-novel-anime-series" placeholder="Judul Anime Asal (misal: Jujutsu Kaisen, Haikyuu!!)" class="px-3 py-2 text-xs rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select id="new-novel-au-setting" class="px-3 py-2 text-xs rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="College / Kuliah AU">Setting: College / Anak Kuliah AU</option>
+                            <option value="Office / Kantoran AU">Setting: Office / Kantoran AU</option>
+                            <option value="Coffee Shop / Cafe AU">Setting: Coffee Shop / Kafe AU</option>
+                            <option value="High School / SMA Lokal AU">Setting: High School / SMA AU</option>
+                            <option value="Band / Idol AU">Setting: Band / Musisi AU</option>
+                            <option value="Royal / Kerajaan AU">Setting: Royal / Kerajaan AU</option>
+                            <option value="Canon Divergence (Alur Alternatif)">Setting: Canon Divergence (Alur Alternatif)</option>
+                        </select>
+                    </div>
+                    <button onclick="createNewNovel()" class="w-full sm:w-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-feather"></i> Mulai Tulis Novel Baru
+                    </button>
+                </div>
+
+                <!-- Daftar Novel Tersimpan -->
+                <div class="space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Novel Tersimpan (<span id="saved-novels-count">0</span>)</h4>
+                        <span class="text-[11px] text-slate-400">Tersimpan otomatis di browser</span>
+                    </div>
+                    <div id="saved-novels-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Daftar novel dirender oleh JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pratinjau System Prompt (Untuk edukasi & transparansi cara kerja AI) -->
+    <div id="prompt-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="text-lg font-bold flex items-center gap-2 text-indigo-600 dark:text-indigo-400">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Rahasia Dapur: System Prompt Tersembunyi
+                </h3>
+                <button onclick="togglePromptModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-2 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="py-4 overflow-y-auto space-y-4 text-sm">
+                <p class="text-slate-600 dark:text-slate-400">
+                    Agar bahasa AI tidak kaku seperti robot, aplikasi ini otomatis membungkus ide singkat Anda dengan instruksi psikologis dan aturan sastra berikut sebelum dikirim ke AI:
+                </p>
+                <div class="bg-slate-100 dark:bg-slate-950 p-4 rounded-xl font-mono text-xs leading-relaxed border border-slate-200 dark:border-slate-800 whitespace-pre-wrap" id="modal-system-prompt-preview">
+                    <!-- Diisi secara dinamis oleh JS -->
+                </div>
+            </div>
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                <button onclick="togglePromptModal()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP NAVBAR -->
+    <header id="top-navbar" class="panel-bg bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between shrink-0 z-20 transition-all">
+        <div class="flex items-center gap-3">
+            <!-- Tombol Toggle Sidebar Mobile -->
+            <button onclick="toggleLeftSidebar()" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-feather-pointed"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-sm sm:text-base leading-tight tracking-tight truncate max-w-[140px] sm:max-w-[220px]" id="active-novel-header-title">Hujan di Bulan Desember</h1>
+                        <span class="hidden md:inline-block text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-medium" id="active-novel-header-genre">Romansa</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Novelist AI Studio</p>
+                </div>
+            </div>
+
+            <!-- Tombol Rak Novel (Buat Baru & Novel Tersimpan) -->
+            <button onclick="toggleNovelsModal()" class="ml-1 sm:ml-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-book-bookmark text-indigo-500"></i>
+                <span>Rak Novel</span>
+                <span id="nav-novel-badge" class="px-1.5 py-0.2 bg-indigo-600 text-white text-[10px] rounded-full">1</span>
+            </button>
+        </div>
+
+        <!-- Pengaturan Tema, Mode Fokus, dan Export -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Pemilih Tema (Light, Sepia, Dark) -->
+            <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                <button onclick="setTheme('light')" title="Mode Terang" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 bg-white text-slate-800 shadow-sm" data-theme="light">
+                    <i class="fa-solid fa-sun text-amber-500"></i> <span class="hidden md:inline">Terang</span>
+                </button>
+                <button onclick="setTheme('sepia')" title="Mode Sepia (Nyaman di Mata)" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-600 dark:text-slate-300" data-theme="sepia">
+                    <i class="fa-solid fa-book-open text-amber-700"></i> <span class="hidden md:inline">Sepia</span>
+                </button>
+                <button onclick="setTheme('dark')" title="Mode Gelap" class="theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-600 dark:text-slate-300" data-theme="dark">
+                    <i class="fa-solid fa-moon text-indigo-400"></i> <span class="hidden md:inline">Gelap</span>
+                </button>
+            </div>
+
+            <!-- Mode Fokus (Distraction-Free) -->
+            <button onclick="toggleFocusMode()" id="focus-btn" title="Mode Fokus (Sembunyikan Panel)" class="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-expand"></i> <span class="hidden sm:inline">Fokus</span>
+            </button>
+
+            <!-- Export TXT/DOC -->
+            <button onclick="exportNovel()" title="Unduh Novel (.txt)" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition">
+                <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Unduh</span>
+            </button>
+
+            <!-- Toggle Panel AI Mobile -->
+            <button onclick="toggleRightSidebar()" class="lg:hidden p-2 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE (3 KOLOM) -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- KOLOM KIRI: STORY BIBLE (DAFTAR BAB, KARAKTER, LATAR) -->
+        <aside id="left-sidebar" class="panel-bg bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 w-72 shrink-0 flex flex-col z-10 absolute lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 shadow-xl lg:shadow-none">
+            <!-- Tab Navigasi Story Bible -->
+            <div class="flex border-b border-slate-200 dark:border-slate-800 p-2 gap-1">
+                <button onclick="switchLeftTab('chapters')" class="left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 transition" data-tab="chapters">
+                    <i class="fa-solid fa-list-ol mr-1"></i> Bab
+                </button>
+                <button onclick="switchLeftTab('characters')" class="left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" data-tab="characters">
+                    <i class="fa-solid fa-users mr-1"></i> Tokoh
+                </button>
+                <button onclick="switchLeftTab('world')" class="left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" data-tab="world">
+                    <i class="fa-solid fa-earth-asia mr-1"></i> Dunia
+                </button>
+            </div>
+
+            <!-- Konten Tab 1: Daftar Bab -->
+            <div id="tab-chapters" class="left-tab-content flex-1 flex flex-col p-3 overflow-y-auto">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Struktur Novel</span>
+                    <button onclick="addNewChapter()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-medium transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Bab Baru
+                    </button>
+                </div>
+                <div id="chapter-list" class="space-y-1.5 flex-1">
+                    <!-- Daftar bab dirender oleh JS -->
+                </div>
+            </div>
+
+            <!-- Konten Tab 2: Profil Karakter (Lorebook) -->
+            <div id="tab-characters" class="left-tab-content hidden flex-1 flex flex-col p-3 overflow-y-auto space-y-3">
+                <div class="bg-indigo-50/70 dark:bg-indigo-950/30 p-2.5 rounded-xl border border-indigo-100 dark:border-indigo-900/50 text-[11px] text-indigo-700 dark:text-indigo-300">
+                    <i class="fa-solid fa-circle-info mr-1"></i> Untuk <b>Anime AU</b>, AI otomatis menjaga sifat asli <i>(In-Character)</i> dari animenya agar tidak OOC!
+                </div>
+                
+                <!-- Impor Otomatis Karakter Anime via AI -->
+                <div class="bg-purple-50/80 dark:bg-purple-950/30 p-2.5 rounded-xl border border-purple-200/70 dark:border-purple-800/50 space-y-2">
+                    <div class="text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1">
+                        <i class="fa-solid fa-wand-sparkles"></i> Auto-Import Karakter Anime
+                    </div>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="anime-char-import-input" placeholder="Nama Karakter + Anime (misal: Gojo Satoru JJK)" class="input-bg flex-1 px-2.5 py-1.5 text-[11px] rounded-lg border border-purple-200 dark:border-purple-800 bg-white dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <button onclick="autoImportAnimeCharacter()" id="btn-import-anime-char" class="px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-semibold rounded-lg transition shrink-0" title="Ambil Sifat Asli Anime">
+                            <i class="fa-solid fa-bolt"></i> Ambil
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Form Tambah Tokoh Manual -->
+                <div class="space-y-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                    <input type="text" id="char-name" placeholder="Nama Tokoh (misal: Megumi Fushiguro)" class="input-bg w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="char-anime-origin" placeholder="Asal Anime (opsional, misal: Jujutsu Kaisen)" class="input-bg w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input type="text" id="char-style" placeholder="Gaya Bicara & Kebiasaan Asli Anime..." class="input-bg w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <textarea id="char-desc" rows="2" placeholder="Sifat Asli (Canon) & Peran di dunia AU..." class="input-bg w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    
+                    <!-- Desain Visual Karakter OC / AU (Generate Gambar Gaya Anime) -->
+                    <div class="bg-slate-100/80 dark:bg-slate-800/80 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                                <i class="fa-solid fa-palette"></i> Desain Visual Karakter (Gaya Anime)
+                            </span>
+                        </div>
+                        <textarea id="char-visual-prompt" rows="2" placeholder="Ciri fisik & pakaian (misal: rambut hitam acak-acakan, mata hijau tajam, pakai seragam SMA UA / hoodie kasual)..." class="input-bg w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                        <button type="button" onclick="generateCharacterPortrait()" id="btn-gen-char-img" class="w-full py-1.5 px-2.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-700 hover:to-purple-700 text-white text-[11px] font-semibold rounded-lg shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Gambar Desain Anime
+                        </button>
+                        <!-- Preview Gambar Karakter yang Digenerate -->
+                        <div id="char-img-preview-box" class="hidden relative rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-900">
+                            <img id="char-img-preview" src="" alt="Preview Karakter" class="w-full h-44 object-cover">
+                            <button type="button" onclick="clearCharacterPreviewImage()" class="absolute top-1.5 right-1.5 bg-black/70 hover:bg-red-600 text-white w-6 h-6 rounded-full text-xs flex items-center justify-center transition" title="Hapus Gambar">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-2.5 py-1.5 text-[10px] text-white font-medium">
+                                Siap disimpan ke profil tokoh!
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="addCharacter()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Simpan Tokoh
+                    </button>
+                </div>
+
+                <!-- List Karakter -->
+                <div id="character-list" class="space-y-2">
+                    <!-- Dirender JS -->
+                </div>
+            </div>
+
+            <!-- Konten Tab 3: World Building -->
+            <div id="tab-world" class="left-tab-content hidden flex-1 flex flex-col p-3 overflow-y-auto space-y-3">
+                <div class="bg-amber-50/70 dark:bg-amber-950/30 p-2.5 rounded-xl border border-amber-100 dark:border-amber-900/50 text-[11px] text-amber-800 dark:text-amber-300">
+                    <i class="fa-solid fa-compass mr-1"></i> Catat aturan dunia, latar tempat, atau era waktu cerita Anda di sini.
+                </div>
+                <textarea id="world-notes" oninput="saveWorldNotes()" rows="12" placeholder="Contoh: Latar tempat di Jakarta tahun 2026. Suasana selalu mendung di bulan Desember. Kafe Senja adalah tempat rahasia tokoh utama..." class="input-bg w-full flex-1 p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+            </div>
+        </aside>
+
+        <!-- KOLOM TENGAH: KANVAS PENULISAN NOVEL (EDITOR) -->
+        <main class="editor-area flex-1 flex flex-col bg-white dark:bg-slate-950 overflow-hidden relative">
+            <!-- Toolbar Editor -->
+            <div class="px-6 py-2.5 border-b border-slate-200/70 dark:border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <button onclick="aiContinueStory()" id="btn-continue" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 font-medium flex items-center gap-1.5 transition border border-indigo-200/50 dark:border-indigo-800/50">
+                        <i class="fa-solid fa-forward"></i> Lanjutkan Cerita
+                    </button>
+                    <button onclick="aiShowDontTell()" id="btn-show-dont-tell" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 text-purple-600 dark:text-purple-300 font-medium flex items-center gap-1.5 transition border border-purple-200/50 dark:border-purple-800/50" title="Blok teks di editor terlebih dahulu, lalu klik tombol ini!">
+                        <i class="fa-solid fa-eye"></i> Perdalam ("Show, Don't Tell")
+                    </button>
+                </div>
+
+                <!-- Statistik Kata -->
+                <div class="flex items-center gap-3 text-slate-400 font-medium">
+                    <span id="word-count">0 Kata</span>
+                    <span>•</span>
+                    <span id="read-time">0 Menit Baca</span>
+                </div>
+            </div>
+
+            <!-- Area Mengetik Novel -->
+            <div class="flex-1 overflow-y-auto px-6 sm:px-12 md:px-20 py-8 max-w-4xl mx-auto w-full">
+                <input type="text" id="chapter-title-input" oninput="updateChapterTitle()" placeholder="Judul Bab..." class="w-full text-2xl sm:text-3xl font-serif font-bold bg-transparent border-none focus:outline-none mb-6 placeholder-slate-300 dark:placeholder-slate-700">
+                
+                <textarea id="novel-editor" oninput="handleEditorInput()" placeholder="Mulai ketik ceritamu di sini, atau gunakan Smart Prompt Generator di panel kanan untuk merangkai adegan secara otomatis dengan bahasa novel yang mengalir..." class="w-full h-[calc(100%-5rem)] resize-none bg-transparent border-none focus:outline-none font-serif text-base sm:text-lg leading-[1.9] tracking-wide placeholder-slate-300 dark:placeholder-slate-700"></textarea>
+            </div>
+
+            <!-- Indikator AI Sedang Menulis -->
+            <div id="ai-loading-bar" class="hidden absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-slate-900/90 dark:bg-indigo-950/95 text-white px-5 py-2.5 rounded-full shadow-xl border border-indigo-500/30 flex items-center gap-3 text-xs font-medium backdrop-blur-md z-30">
+                <div class="flex gap-1">
+                    <span class="w-2 h-2 bg-indigo-400 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-purple-400 rounded-full typing-dot"></span>
+                    <span class="w-2 h-2 bg-pink-400 rounded-full typing-dot"></span>
+                </div>
+                <span id="ai-loading-text">Novelist AI sedang merangkai kata...</span>
+            </div>
+        </main>
+
+        <!-- KOLOM KANAN: SMART PROMPT GENERATOR & PENGATURAN GAYA BAHASA -->
+        <aside id="right-sidebar" class="panel-bg bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 w-80 sm:w-96 shrink-0 flex flex-col z-10 absolute lg:static inset-y-0 right-0 transform translate-x-full lg:translate-x-0 transition-transform duration-300 shadow-xl lg:shadow-none overflow-y-auto">
+            <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-sparkles text-indigo-500"></i>
+                    <h2 class="font-bold text-sm">Smart Prompt Generator</h2>
+                </div>
+                <button onclick="togglePromptModal()" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium">
+                    <i class="fa-solid fa-code"></i> Lihat System Prompt
+                </button>
+            </div>
+
+            <div class="p-4 space-y-4 flex-1">
+                <!-- Banner Status Mode Anime AU (Muncul jika novel adalah Anime AU) -->
+                <div id="anime-au-badge-panel" class="hidden bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/40 dark:to-indigo-950/40 p-3 rounded-xl border border-purple-200/80 dark:border-purple-800/50 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-masks-theater"></i> Mode Anime AU (Anti-OOC Aktif)
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-600 text-white font-semibold" id="au-panel-series">Anime</span>
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300" id="au-panel-setting">Setting AU</p>
+                </div>
+
+                <!-- 1. Pengaturan Gaya Bahasa (Tone & Genre) -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Gaya Bahasa (Tone)</label>
+                        <select id="tone-select" onchange="updateSystemPromptPreview()" class="input-bg w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="melankolis">Melankolis & Puitis</option>
+                            <option value="santai">Santai & Modern (Metropop)</option>
+                            <option value="tegang">Tegang & Atmosferik (Thriller)</option>
+                            <option value="epik">Epik & Klasik (Fantasi)</option>
+                            <option value="hangat">Hangat & Menyentuh Hati</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Sudut Pandang (POV)</label>
+                        <select id="pov-select" onchange="updateSystemPromptPreview()" class="input-bg w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Orang Pertama ('Aku')">Orang Pertama ("Aku")</option>
+                            <option value="Orang Pertama Santai ('Gue')">Orang Pertama ("Gue")</option>
+                            <option value="Orang Ketiga Terbatas ('Dia')">Orang Ketiga ("Dia"/Nama)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 2. Pengaturan Diksi & Dialog -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Porsi Dialog vs Deskripsi</label>
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+                        <button type="button" onclick="setBalance('deskripsi')" class="balance-btn py-1.5 text-[11px] font-medium rounded-lg transition text-slate-600 dark:text-slate-300" data-val="deskripsi">Kaya Deskripsi</button>
+                        <button type="button" onclick="setBalance('seimbang')" class="balance-btn py-1.5 text-[11px] font-medium rounded-lg transition bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300" data-val="seimbang">Seimbang</button>
+                        <button type="button" onclick="setBalance('dialog')" class="balance-btn py-1.5 text-[11px] font-medium rounded-lg transition text-slate-600 dark:text-slate-300" data-val="dialog">Fokus Dialog</button>
+                    </div>
+                </div>
+
+                <!-- 3. Input Ide Kasar / Poin Adegan -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Ide Adegan (Poin Singkat)</label>
+                        <button onclick="fillExampleIdea()" class="text-[11px] text-indigo-500 hover:underline">Isi Contoh Ide</button>
+                    </div>
+                    <textarea id="scene-idea-input" rows="4" placeholder="Tulis poin kejadian secara bebas. Contoh: Raka ketemu mantan pacarnya (Nadia) di halte bus pas hujan deras. Mereka canggung tapi Raka sebenarnya masih kangen..." class="input-bg w-full p-3 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+                </div>
+
+                <!-- Tombol Aksi Utama: Generate Adegan Novel -->
+                <button onclick="generateNovelScene()" id="btn-generate-scene" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold text-xs shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Ubah Jadi Bab Novel Natural
+                </button>
+
+                <!-- Area Hasil Preview / Draft Sebelum Dimasukkan ke Editor -->
+                <div id="ai-output-card" class="hidden space-y-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-check-circle"></i> Hasil Narasi Novel:
+                        </span>
+                        <button onclick="generateNovelScene()" class="text-[11px] text-slate-500 hover:text-indigo-500 flex items-center gap-1">
+                            <i class="fa-solid fa-rotate-right"></i> Buat Variasi Lain
+                        </button>
+                    </div>
+                    
+                    <div id="ai-generated-preview" class="input-bg p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 font-serif text-xs leading-relaxed max-h-60 overflow-y-auto whitespace-pre-wrap">
+                        <!-- Hasil tulisan AI muncul di sini -->
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="insertToEditor()" class="flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
+                            <i class="fa-solid fa-arrow-left"></i> Masukkan ke Naskah
+                        </button>
+                        <button onclick="copyGeneratedText()" class="py-2.5 px-3 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 rounded-xl text-xs font-medium transition" title="Salin Teks">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC & GEMINI API INTEGRATION -->
+    <script>
+        // ==========================================
+        // 1. STATE MANAGEMENT & MULTI-NOVEL ARCHITECTURE
+        // ==========================================
+        const apiKey = ""; // API Key otomatis disediakan oleh runtime environment
+        const MODEL_NAME = "gemini-3-flash-preview";
+        const IMAGE_MODEL_NAME = "gemini-3.1-flash-lite-image";
+        let pendingCharAvatarUrl = "";
+
+        // Helper untuk membuat struktur data novel baru
+        function createNovelObject(title, genre, animeSeries = '', auSetting = '') {
+            const isAU = genre === 'Anime AU (Alternate Universe)';
+            const defaultChapContent = isAU
+                ? `Suasana pagi di ${auSetting || 'dunia baru'} terasa berbeda dari biasanya. Meski tanpa kekuatan supranatural maupun pertarungan hidup-mati, sorot mata dan kebiasaan lama mereka tetap tidak pernah berubah...\n\n`
+                : `Hujan turun rintik-rintik membasahi kaca jendela kafe sore itu. Aroma kopi hitam bercampur dengan bau tanah basah yang menenangkan...\n\n`;
+
+            return {
+                id: 'novel-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
+                title: title || 'Novel Tanpa Judul',
+                genre: genre || 'Romansa / Drama',
+                animeSeries: isAU ? animeSeries : '',
+                auSetting: isAU ? auSetting : '',
+                updatedAt: new Date().toISOString(),
+                chapters: [
+                    {
+                        id: 'chap-' + Date.now(),
+                        title: 'Bab 1: Awal Pertemuan',
+                        content: defaultChapContent
+                    }
+                ],
+                activeChapterId: null,
+                characters: isAU ? [
+                    {
+                        id: 'char-demo-1',
+                        name: 'Kento Nanami',
+                        animeOrigin: 'Jujutsu Kaisen',
+                        style: 'Formal, logis, hemat kata, selalu tepat waktu, benci lembur',
+                        desc: 'Manajer divisi keuangan yang terlihat dingin dan kaku, namun diam-diam sangat peduli pada rekan kerjanya.',
+                        visualNotes: '',
+                        avatarUrl: ''
+                    }
+                ] : [],
+                worldNotes: isAU
+                    ? `Serial Asal: ${animeSeries || 'Anime'}\nLatar AU: ${auSetting || 'Modern AU'}\nAturan Utama: Semua tokoh mempertahankan sifat asli (canon personality) dari animenya.`
+                    : ''
+            };
+        }
+
+        let appState = {
+            novels: [],
+            activeNovelId: null,
+            writingBalance: 'seimbang',
+            isFocusMode: false,
+            lastGeneratedText: ''
+        };
+
+        function getActiveNovel() {
+            return appState.novels.find(n => n.id === appState.activeNovelId) || appState.novels[0];
+        }
+
+        function saveState() {
+            const activeNovel = getActiveNovel();
+            if (activeNovel) {
+                activeNovel.updatedAt = new Date().toISOString();
+            }
+            try {
+                localStorage.setItem('novelist_ai_studio_v3', JSON.stringify(appState));
+            } catch (e) {
+                console.warn("Penyimpanan lokal penuh (kemungkinan gambar besar):", e);
+            }
+            updateNovelsBadge();
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('novelist_ai_studio_v3');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.novels) && parsed.novels.length > 0) {
+                        appState = { ...appState, ...parsed };
+                    }
+                }
+            } catch (e) {
+                console.error("Gagal memuat state:", e);
+            }
+
+            if (!appState.novels || appState.novels.length === 0) {
+                const defaultNovel = createNovelObject("Hujan di Bulan Desember", "Romansa / Drama");
+                defaultNovel.activeChapterId = defaultNovel.chapters[0].id;
+                const demoAUNovel = createNovelObject("Lembur di Shibuya", "Anime AU (Alternate Universe)", "Jujutsu Kaisen", "Office / Kantoran AU");
+                demoAUNovel.activeChapterId = demoAUNovel.chapters[0].id;
+                appState.novels = [defaultNovel, demoAUNovel];
+                appState.activeNovelId = defaultNovel.id;
+                saveState();
+            }
+
+            if (!appState.activeNovelId || !appState.novels.some(n => n.id === appState.activeNovelId)) {
+                appState.activeNovelId = appState.novels[0].id;
+            }
+
+            loadActiveNovelUI();
+        }
+
+        function loadActiveNovelUI() {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return;
+
+            document.getElementById('active-novel-header-title').textContent = activeNovel.title;
+            document.getElementById('active-novel-header-genre').textContent = activeNovel.animeSeries
+                ? `AU: ${activeNovel.animeSeries}`
+                : activeNovel.genre;
+
+            const auPanel = document.getElementById('anime-au-badge-panel');
+            if (activeNovel.genre === 'Anime AU (Alternate Universe)' || activeNovel.animeSeries) {
+                auPanel.classList.remove('hidden');
+                document.getElementById('au-panel-series').textContent = activeNovel.animeSeries || 'Anime AU';
+                document.getElementById('au-panel-setting').textContent = activeNovel.auSetting || 'Alternate Universe';
+            } else {
+                auPanel.classList.add('hidden');
+            }
+
+            if (!activeNovel.chapters || activeNovel.chapters.length === 0) {
+                const newChap = { id: 'chap-' + Date.now(), title: 'Bab 1: Awal Cerita', content: '' };
+                activeNovel.chapters = [newChap];
+                activeNovel.activeChapterId = newChap.id;
+            }
+            if (!activeNovel.activeChapterId || !activeNovel.chapters.some(c => c.id === activeNovel.activeChapterId)) {
+                activeNovel.activeChapterId = activeNovel.chapters[0].id;
+            }
+
+            document.getElementById('world-notes').value = activeNovel.worldNotes || '';
+            renderChapters();
+            loadActiveChapter();
+            renderCharacters();
+            updateNovelsBadge();
+            updateSystemPromptPreview();
+        }
+
+        // ==========================================
+        // 2. MANAJEMEN RAK NOVEL (BUAT & KELOLA)
+        // ==========================================
+        function toggleNovelsModal() {
+            const modal = document.getElementById('novels-modal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                toggleNewNovelAnimeField();
+                renderSavedNovelsList();
+            }
+        }
+
+        function toggleNewNovelAnimeField() {
+            const genre = document.getElementById('new-novel-genre').value;
+            const animeBox = document.getElementById('new-novel-anime-box');
+            if (genre === 'Anime AU (Alternate Universe)') {
+                animeBox.classList.remove('hidden');
+            } else {
+                animeBox.classList.add('hidden');
+            }
+        }
+
+        function updateNovelsBadge() {
+            const badge = document.getElementById('nav-novel-badge');
+            if (badge) badge.textContent = appState.novels.length;
+            const countEl = document.getElementById('saved-novels-count');
+            if (countEl) countEl.textContent = appState.novels.length;
+        }
+
+        function createNewNovel() {
+            const titleInput = document.getElementById('new-novel-title');
+            const genreSelect = document.getElementById('new-novel-genre');
+            const animeSeriesInput = document.getElementById('new-novel-anime-series');
+            const auSettingSelect = document.getElementById('new-novel-au-setting');
+
+            const title = titleInput.value.trim();
+            const genre = genreSelect.value;
+            const animeSeries = animeSeriesInput.value.trim();
+            const auSetting = auSettingSelect.value;
+
+            if (!title) {
+                showToast("Masukkan judul novel baru terlebih dahulu!", "warning");
+                titleInput.focus();
+                return;
+            }
+
+            if (genre === 'Anime AU (Alternate Universe)' && !animeSeries) {
+                showToast("Masukkan judul serial anime asalnya (misal: Haikyuu!!)", "warning");
+                animeSeriesInput.focus();
+                return;
+            }
+
+            const newNovel = createNovelObject(title, genre, animeSeries, auSetting);
+            newNovel.activeChapterId = newNovel.chapters[0].id;
+
+            appState.novels.unshift(newNovel);
+            appState.activeNovelId = newNovel.id;
+
+            titleInput.value = '';
+            animeSeriesInput.value = '';
+            saveState();
+            loadActiveNovelUI();
+            renderSavedNovelsList();
+            toggleNovelsModal();
+            showToast(`Proyek "${title}" siap ditulis!`, "success");
+        }
+
+        function selectNovel(novelId) {
+            appState.activeNovelId = novelId;
+            saveState();
+            loadActiveNovelUI();
+            toggleNovelsModal();
+            const active = getActiveNovel();
+            showToast(`Membuka novel: "${active.title}"`, "info");
+        }
+
+        function deleteNovel(novelId, event) {
+            event.stopPropagation();
+            if (appState.novels.length <= 1) {
+                showToast("Minimal harus ada 1 proyek novel tersimpan!", "warning");
+                return;
+            }
+            appState.novels = appState.novels.filter(n => n.id !== novelId);
+            if (appState.activeNovelId === novelId) {
+                appState.activeNovelId = appState.novels[0].id;
+                loadActiveNovelUI();
+            }
+            saveState();
+            renderSavedNovelsList();
+            showToast("Novel berhasil dihapus dari rak.", "info");
+        }
+
+        function renderSavedNovelsList() {
+            const listEl = document.getElementById('saved-novels-list');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            updateNovelsBadge();
+
+            appState.novels.forEach(novel => {
+                const isCurrent = novel.id === appState.activeNovelId;
+                const totalWords = novel.chapters.reduce((sum, ch) => {
+                    const words = ch.content.trim() ? ch.content.trim().split(/\s+/).length : 0;
+                    return sum + words;
+                }, 0);
+
+                const card = document.createElement('div');
+                card.onclick = () => selectNovel(novel.id);
+                card.className = `p-3.5 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-2 ${
+                    isCurrent
+                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-400 dark:border-indigo-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-indigo-300'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h5 class="font-bold text-xs text-slate-800 dark:text-slate-100">${novel.title}</h5>
+                                ${isCurrent ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-600 text-white font-semibold">Aktif</span>' : ''}
+                            </div>
+                            <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 font-medium">
+                                ${novel.animeSeries ? `AU: ${novel.animeSeries}` : novel.genre}
+                            </span>
+                        </div>
+                        <button onclick="deleteNovel('${novel.id}', event)" class="text-slate-400 hover:text-red-500 p-1 rounded transition" title="Hapus Novel">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <span><i class="fa-solid fa-file-lines mr-1"></i> ${novel.chapters.length} Bab</span>
+                        <span><i class="fa-solid fa-pen-nib mr-1"></i> ${totalWords} Kata</span>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 3. MANAJEMEN BAB & EDITOR NASKAH
+        // ==========================================
+        function getActiveChapter() {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return null;
+            return activeNovel.chapters.find(c => c.id === activeNovel.activeChapterId) || activeNovel.chapters[0];
+        }
+
+        function renderChapters() {
+            const activeNovel = getActiveNovel();
+            const listEl = document.getElementById('chapter-list');
+            if (!listEl || !activeNovel) return;
+            listEl.innerHTML = '';
+
+            activeNovel.chapters.forEach(chap => {
+                const isActive = chap.id === activeNovel.activeChapterId;
+                const item = document.createElement('div');
+                item.onclick = () => selectChapter(chap.id);
+                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs cursor-pointer transition ${
+                    isActive
+                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                }`;
+                item.innerHTML = `
+                    <span class="truncate pr-2"><i class="fa-regular fa-file-lines mr-1.5 opacity-75"></i>${chap.title || 'Bab Tanpa Judul'}</span>
+                    ${activeNovel.chapters.length > 1 ? `
+                        <button onclick="deleteChapter('${chap.id}', event)" class="opacity-0 group-hover:opacity-100 hover:text-red-300 transition px-1" title="Hapus Bab">
+                            <i class="fa-solid fa-trash-can text-[11px]"></i>
+                        </button>
+                    ` : ''}
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function loadActiveChapter() {
+            const chap = getActiveChapter();
+            if (!chap) return;
+            document.getElementById('chapter-title-input').value = chap.title;
+            document.getElementById('novel-editor').value = chap.content;
+            updateStats();
+        }
+
+        function addNewChapter() {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return;
+            const num = activeNovel.chapters.length + 1;
+            const newChap = {
+                id: 'chap-' + Date.now(),
+                title: `Bab ${num}: Bagian Baru`,
+                content: ''
+            };
+            activeNovel.chapters.push(newChap);
+            activeNovel.activeChapterId = newChap.id;
+            saveState();
+            renderChapters();
+            loadActiveChapter();
+            showToast(`Bab ${num} ditambahkan!`, "success");
+        }
+
+        function selectChapter(id) {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return;
+            activeNovel.activeChapterId = id;
+            saveState();
+            renderChapters();
+            loadActiveChapter();
+        }
+
+        function deleteChapter(id, event) {
+            event.stopPropagation();
+            const activeNovel = getActiveNovel();
+            if (!activeNovel || activeNovel.chapters.length <= 1) return;
+            activeNovel.chapters = activeNovel.chapters.filter(c => c.id !== id);
+            if (activeNovel.activeChapterId === id) {
+                activeNovel.activeChapterId = activeNovel.chapters[0].id;
+            }
+            saveState();
+            renderChapters();
+            loadActiveChapter();
+        }
+
+        function updateChapterTitle() {
+            const chap = getActiveChapter();
+            if (!chap) return;
+            chap.title = document.getElementById('chapter-title-input').value;
+            saveState();
+            renderChapters();
+        }
+
+        function handleEditorInput() {
+            const chap = getActiveChapter();
+            if (!chap) return;
+            chap.content = document.getElementById('novel-editor').value;
+            saveState();
+            updateStats();
+        }
+
+        function updateStats() {
+            const text = document.getElementById('novel-editor').value.trim();
+            const words = text ? text.split(/\s+/).length : 0;
+            const readTime = Math.ceil(words / 200);
+            document.getElementById('word-count').textContent = `${words} Kata`;
+            document.getElementById('read-time').textContent = `${readTime} Menit Baca`;
+        }
+
+        // ==========================================
+        // 4. SMART PROMPT ENGINE & GEMINI TEXT API
+        // ==========================================
+        function buildDynamicSystemPrompt() {
+            const activeNovel = getActiveNovel();
+            const tone = document.getElementById('tone-select').value;
+            const pov = document.getElementById('pov-select').value;
+            const balance = appState.writingBalance;
+
+            const toneRules = {
+                'melankolis': 'Gunakan bahasa puitis, lembut, penuh nuansa perasaan, metafora alam, dan alur lambat yang menyentuh hati.',
+                'santai': 'Gunakan bahasa Indonesia modern sehari-hari yang alami, luwes, mengalir (gaya novel metropop), tidak kaku seperti buku teks.',
+                'tegang': 'Gunakan kalimat efektif, atmosfer mencekam, fokus pada detail sensorik (suara, bayangan, detak jantung), dan bangun ketegangan perlahan.',
+                'epik': 'Gunakan pilihan kata yang megah, deskripsi dunia yang kaya, dan narasi berwibawa khas novel fantasi klasik.',
+                'hangat': 'Gunakan nada bercerita yang akrab, menenangkan, penuh empati, dan fokus pada interaksi manusiawi yang hangat.'
+            };
+
+            const balanceRules = {
+                'deskripsi': 'Perkaya narasi dengan deskripsi lingkungan, ekspresi mikro, dan suasana sekitar (70% narasi, 30% dialog).',
+                'seimbang': 'Seimbangkan antara dialog karakter yang hidup dan deskripsi tindakan/suasana (50% narasi, 50% dialog).',
+                'dialog': 'Fokus pada percakapan dinamis antar tokoh yang memajukan plot, diselingi bahasa tubuh singkat (30% narasi, 70% dialog).'
+            };
+
+            let prompt = `PERAN: Kamu adalah seorang novelis profesional Indonesia pemenang penghargaan sastra. Tugasmu menulis adegan novel yang sangat alami, emosional, hidup, dan sama sekali TIDAK kaku seperti buatan AI.\n\n`;
+            prompt += `ATURAN WAJIB PENULISAN:\n`;
+            prompt += `1. SHOW, DON'T TELL: Jangan pernah menulis "Dia marah" atau "Dia sedih". Gambarkan melalui bahasa tubuh, nada suara, tarikan napas, atau reaksi fisik.\n`;
+            prompt += `2. SUDUT PANDANG (POV): Konsisten gunakan ${pov}.\n`;
+            prompt += `3. GAYA BAHASA (TONE): ${toneRules[tone]}\n`;
+            prompt += `4. KOMPOSISI: ${balanceRules[balance]}\n`;
+            prompt += `5. HINDARI KLISE AI: Jangan gunakan kata pembuka/penutup meta seperti "Tentu, ini ceritanya" atau kesimpulan moral di akhir paragraf. Langsung tulis isi novelnya!\n\n`;
+
+            if (activeNovel) {
+                prompt += `KONTEKS PROYEK NOVEL:\n- Judul: ${activeNovel.title}\n- Genre: ${activeNovel.genre}\n`;
+                if (activeNovel.animeSeries) {
+                    prompt += `- PROTOKOL ANIME AU (ANTI-OOC): Ini adalah cerita Alternate Universe dari anime "${activeNovel.animeSeries}" dengan latar "${activeNovel.auSetting}". Kamu WAJIB menjaga kepribadian inti (canon personality), cara berpikir, pola bicara, dan dinamika hubungan setiap karakter tetap 100% akurat seperti versi asli animenya!\n`;
+                }
+                if (activeNovel.worldNotes && activeNovel.worldNotes.trim()) {
+                    prompt += `- Catatan Dunia/Latar:\n${activeNovel.worldNotes}\n`;
+                }
+                if (activeNovel.characters && activeNovel.characters.length > 0) {
+                    prompt += `\nPROFIL TOKOH (WAJIB DIPATUHI):\n`;
+                    activeNovel.characters.forEach(c => {
+                        prompt += `• ${c.name}${c.animeOrigin ? ` (${c.animeOrigin})` : ''}: ${c.desc} | Gaya bicara: ${c.style}\n`;
+                    });
+                }
+            }
+
+            return prompt;
+        }
+
+        function updateSystemPromptPreview() {
+            const previewEl = document.getElementById('modal-system-prompt-preview');
+            if (previewEl) {
+                previewEl.textContent = buildDynamicSystemPrompt();
+            }
+        }
+
+        async function callGeminiText(userPrompt, systemInstruction) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    temperature: 0.82,
+                    topP: 0.92
+                }
+            };
+
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) return text.trim();
+                    throw new Error("Respons teks kosong");
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+        }
+
+        async function generateNovelScene() {
+            const idea = document.getElementById('scene-idea-input').value.trim();
+            if (!idea) {
+                showToast("Tulis dulu ide adegan singkat di kolom input!", "warning");
+                document.getElementById('scene-idea-input').focus();
+                return;
+            }
+
+            const chap = getActiveChapter();
+            const recentContext = chap && chap.content ? chap.content.slice(-800) : "";
+
+            setLoading(true, "Novelist AI sedang merangkai adegan...");
+            try {
+                const sysPrompt = buildDynamicSystemPrompt();
+                const userPrompt = `${recentContext ? `Konteks paragraf sebelumnya:\n"""\n${recentContext}\n"""\n\n` : ''}Tuliskan adegan novel sepanjang 3–5 paragraf berdasarkan poin kejadian berikut:\n"${idea}"\n\nLangsung tulis narasi novelnya tanpa pengantar apa pun.`;
+                
+                const result = await callGeminiText(userPrompt, sysPrompt);
+                appState.lastGeneratedText = result;
+                document.getElementById('ai-generated-preview').textContent = result;
+                document.getElementById('ai-output-card').classList.remove('hidden');
+                showToast("Adegan novel berhasil dibuat!", "success");
+            } catch (err) {
+                showToast("Gagal menghubungi AI. Silakan coba lagi.", "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function insertToEditor() {
+            if (!appState.lastGeneratedText) return;
+            const editor = document.getElementById('novel-editor');
+            const current = editor.value;
+            const separator = current && !current.endsWith('\n\n') ? (current.endsWith('\n') ? '\n' : '\n\n') : '';
+            editor.value = current + separator + appState.lastGeneratedText;
+            handleEditorInput();
+            editor.scrollTop = editor.scrollHeight;
+            showToast("Paragraf ditambahkan ke naskah!", "success");
+        }
+
+        function copyGeneratedText() {
+            if (!appState.lastGeneratedText) return;
+            const temp = document.createElement('textarea');
+            temp.value = appState.lastGeneratedText;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast("Teks disalin ke clipboard!", "info");
+        }
+
+        function fillExampleIdea() {
+            const activeNovel = getActiveNovel();
+            if (activeNovel && activeNovel.animeSeries) {
+                document.getElementById('scene-idea-input').value = `Suasana ruangan mendadak hening saat laporan bulanan salah hitung. Karakter utama tetap tenang dan membereskannya dengan gaya khasnya yang dingin tapi peduli.`;
+            } else {
+                document.getElementById('scene-idea-input').value = `Raka tidak sengaja bertabrakan dengan Nadia di depan toko buku tua saat hujan deras. Payung mereka jatuh, dan tatapan keduanya bertemu setelah tiga tahun berpisah.`;
+            }
+        }
+
+        async function aiContinueStory() {
+            const editor = document.getElementById('novel-editor');
+            const content = editor.value.trim();
+            if (!content) {
+                showToast("Tulis minimal satu paragraf awal agar AI bisa melanjutkannya!", "warning");
+                return;
+            }
+
+            setLoading(true, "Melanjutkan alur cerita secara natural...");
+            try {
+                const sysPrompt = buildDynamicSystemPrompt();
+                const recentText = content.slice(-1500);
+                const userPrompt = `Lanjutkan cerita novel berikut secara mulus, alami, dan emosional (sekitar 2–3 paragraf lanjutan). Jangan mengulang kalimat terakhir:\n\n"""\n${recentText}\n"""`;
+                const continuation = await callGeminiText(userPrompt, sysPrompt);
+                
+                const separator = editor.value.endsWith('\n\n') ? '' : (editor.value.endsWith('\n') ? '\n' : '\n\n');
+                editor.value += separator + continuation;
+                handleEditorInput();
+                editor.scrollTop = editor.scrollHeight;
+                showToast("Cerita berhasil dilanjutkan!", "success");
+            } catch (err) {
+                showToast("Gagal melanjutkan cerita. Coba lagi.", "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function aiShowDontTell() {
+            const editor = document.getElementById('novel-editor');
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            const selectedText = editor.value.substring(start, end).trim();
+
+            if (!selectedText) {
+                showToast("Blok/pilih dulu kalimat di naskah yang ingin diperdalam!", "warning");
+                return;
+            }
+
+            setLoading(true, "Memperdalam deskripsi (Show, Don't Tell)...");
+            try {
+                const sysPrompt = buildDynamicSystemPrompt();
+                const userPrompt = `Ubah dan perdalam kutipan naskah berikut menggunakan teknik sastra "Show, Don't Tell" agar emosinya terasa hidup lewat bahasa tubuh, panca indera, dan suasana sekitar (pertahankan makna aslinya, langsung tulis hasilnya tanpa pengantar):\n\n"${selectedText}"`;
+                const improved = await callGeminiText(userPrompt, sysPrompt);
+
+                editor.value = editor.value.substring(0, start) + improved + editor.value.substring(end);
+                handleEditorInput();
+                showToast("Kalimat berhasil diperdalam!", "success");
+            } catch (err) {
+                showToast("Gagal memproses teks. Coba lagi.", "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // ==========================================
+        // 5. AUTO-IMPORT KARAKTER ANIME & PROFIL TOKOH
+        // ==========================================
+        async function autoImportAnimeCharacter() {
+            const query = document.getElementById('anime-char-import-input').value.trim();
+            if (!query) {
+                showToast("Ketik nama karakter dan animenya dulu!", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-import-anime-char');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            setLoading(true, `Menganalisis kepribadian canon "${query}"...`);
+
+            try {
+                const prompt = `Analisis karakter anime berikut: "${query}". Berikan data kepribadian aslinya (canon) dalam format JSON murni tanpa markdown backtick dengan struktur persis:
+{"name": "Nama Lengkap Karakter", "animeOrigin": "Judul Anime", "style": "Gaya bicara khas, nada suara, dan kebiasaan ikonik singkat", "desc": "Ringkasan sifat asli (canon personality) yang wajib dipertahankan saat ditulis dalam cerita AU (maksimal 2 kalimat bahasa Indonesia)"}`;
+                
+                const raw = await callGeminiText(prompt, "Kamu adalah ensiklopedia karakter anime. Jawab HANYA dengan JSON valid.");
+                const cleanJson = raw.replace(/```json|```/g, '').trim();
+                const parsed = JSON.parse(cleanJson);
+
+                document.getElementById('char-name').value = parsed.name || query;
+                document.getElementById('char-anime-origin').value = parsed.animeOrigin || '';
+                document.getElementById('char-style').value = parsed.style || '';
+                document.getElementById('char-desc').value = parsed.desc || '';
+                document.getElementById('anime-char-import-input').value = '';
+                showToast(`Data canon "${parsed.name}" terisi! Klik Simpan Tokoh.`, "success");
+            } catch (err) {
+                showToast("Gagal mengambil profil otomatis. Pastikan nama karakter & anime jelas.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Ambil';
+                setLoading(false);
+            }
+        }
+
+        function addCharacter() {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return;
+
+            const name = document.getElementById('char-name').value.trim();
+            const animeOrigin = document.getElementById('char-anime-origin').value.trim();
+            const style = document.getElementById('char-style').value.trim();
+            const desc = document.getElementById('char-desc').value.trim();
+            const visualNotes = document.getElementById('char-visual-prompt').value.trim();
+
+            if (!name) {
+                showToast("Nama tokoh wajib diisi!", "warning");
+                return;
+            }
+
+            activeNovel.characters.push({
+                id: 'char-' + Date.now(),
+                name,
+                animeOrigin: animeOrigin || (activeNovel.animeSeries || ''),
+                style: style || 'Natural sesuai situasi & sifat asli',
+                desc: desc || 'Mempertahankan kepribadian asli',
+                visualNotes: visualNotes || '',
+                avatarUrl: pendingCharAvatarUrl || ''
+            });
+
+            document.getElementById('char-name').value = '';
+            document.getElementById('char-anime-origin').value = '';
+            document.getElementById('char-style').value = '';
+            document.getElementById('char-desc').value = '';
+            document.getElementById('char-visual-prompt').value = '';
+            clearCharacterPreviewImage();
+
+            saveState();
+            renderCharacters();
+            updateSystemPromptPreview();
+            showToast(`Tokoh "${name}" disimpan ke ingatan AI!`, "success");
+        }
+
+        // Generate Desain Visual Karakter Baru (OC / AU) sesuai Art Style Anime
+        async function generateCharacterPortrait() {
+            const activeNovel = getActiveNovel();
+            const name = document.getElementById('char-name').value.trim() || "Karakter Baru";
+            const animeInput = document.getElementById('char-anime-origin').value.trim();
+            const targetAnime = animeInput || (activeNovel && activeNovel.animeSeries ? activeNovel.animeSeries : "Modern Anime");
+            const visualDesc = document.getElementById('char-visual-prompt').value.trim();
+            const charDesc = document.getElementById('char-desc').value.trim();
+
+            if (!visualDesc && !charDesc) {
+                showToast("Isi deskripsi ciri fisik / pakaian karakter dulu ya!", "warning");
+                document.getElementById('char-visual-prompt').focus();
+                return;
+            }
+
+            const btn = document.getElementById('btn-gen-char-img');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menggambar Karakter...';
+            setLoading(true, `Menggambar desain visual gaya anime ${targetAnime}...`);
+
+            const auSettingText = (activeNovel && activeNovel.auSetting) ? `Setting AU: ${activeNovel.auSetting}.` : '';
+            const imagePrompt = `High quality official anime character portrait illustration in the exact signature art style, linework, shading, eye design, and color palette of the anime "${targetAnime}". Character name: ${name}. Appearance and outfit details: ${visualDesc || charDesc}. ${auSettingText} Clean anime key visual portrait, upper body, expressive pose, detailed background, no text, no watermark.`;
+
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL_NAME}:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: imagePrompt }] }],
+                    generationConfig: {
+                        responseModalities: ['TEXT', 'IMAGE']
+                    }
+                };
+
+                let base64Data = null;
+                for (let attempt = 0; attempt <= delays.length; attempt++) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        const result = await response.json();
+                        base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                        if (base64Data) break;
+                        throw new Error("Data gambar kosong");
+                    } catch (err) {
+                        if (attempt === delays.length) throw err;
+                        await new Promise(r => setTimeout(r, delays[attempt]));
+                    }
+                }
+
+                pendingCharAvatarUrl = `data:image/png;base64,${base64Data}`;
+                document.getElementById('char-img-preview').src = pendingCharAvatarUrl;
+                document.getElementById('char-img-preview-box').classList.remove('hidden');
+                showToast(`Desain visual gaya "${targetAnime}" berhasil dibuat!`, "success");
+            } catch (error) {
+                showToast("Gagal membuat gambar karakter. Coba lagi beberapa saat.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Gambar Desain Anime';
+                setLoading(false);
+            }
+        }
+
+        function clearCharacterPreviewImage() {
+            pendingCharAvatarUrl = "";
+            document.getElementById('char-img-preview').src = "";
+            document.getElementById('char-img-preview-box').classList.add('hidden');
+        }
+
+        function deleteCharacter(id) {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return;
+            activeNovel.characters = activeNovel.characters.filter(c => c.id !== id);
+            saveState();
+            renderCharacters();
+            updateSystemPromptPreview();
+        }
+
+        function renderCharacters() {
+            const activeNovel = getActiveNovel();
+            const listEl = document.getElementById('character-list');
+            listEl.innerHTML = '';
+            if (!activeNovel) return;
+
+            activeNovel.characters.forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'input-bg p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 space-y-2 relative group';
+                card.innerHTML = `
+                    ${c.avatarUrl ? `
+                        <div class="w-full h-36 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900">
+                            <img src="${c.avatarUrl}" alt="${c.name}" class="w-full h-full object-cover">
+                        </div>
+                    ` : ''}
+                    <div class="flex justify-between items-start gap-1">
+                        <div>
+                            <span class="font-bold text-xs text-indigo-600 dark:text-indigo-400">${c.name}</span>
+                            ${c.animeOrigin ? `<span class="block text-[10px] font-semibold text-purple-600 dark:text-purple-400"><i class="fa-solid fa-tv mr-1"></i>Gaya: ${c.animeOrigin}</span>` : ''}
+                        </div>
+                        <button onclick="deleteCharacter('${c.id}')" class="text-slate-400 hover:text-red-500 text-xs">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">${c.desc}</p>
+                    <div class="text-[10px] text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+                        <i class="fa-solid fa-comment-dots mr-1"></i> ${c.style}
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        function saveWorldNotes() {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return;
+            activeNovel.worldNotes = document.getElementById('world-notes').value;
+            saveState();
+            updateSystemPromptPreview();
+        }
+
+        // ==========================================
+        // 6. KONTROL UI, TEMA & EXPORT
+        // ==========================================
+        function setBalance(val) {
+            appState.writingBalance = val;
+            document.querySelectorAll('.balance-btn').forEach(btn => {
+                if (btn.dataset.val === val) {
+                    btn.className = 'balance-btn py-1.5 text-[11px] font-medium rounded-lg transition bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-300';
+                } else {
+                    btn.className = 'balance-btn py-1.5 text-[11px] font-medium rounded-lg transition text-slate-600 dark:text-slate-300';
+                }
+            });
+            updateSystemPromptPreview();
+        }
+
+        function setTheme(theme) {
+            const html = document.documentElement;
+            const body = document.body;
+            
+            html.classList.remove('dark');
+            body.classList.remove('theme-sepia');
+
+            if (theme === 'dark') {
+                html.classList.add('dark');
+            } else if (theme === 'sepia') {
+                body.classList.add('theme-sepia');
+            }
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                if (btn.dataset.theme === theme) {
+                    btn.className = 'theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm';
+                } else {
+                    btn.className = 'theme-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 text-slate-500 dark:text-slate-400';
+                }
+            });
+        }
+
+        function toggleFocusMode() {
+            appState.isFocusMode = !appState.isFocusMode;
+            const left = document.getElementById('left-sidebar');
+            const right = document.getElementById('right-sidebar');
+            const btn = document.getElementById('focus-btn');
+
+            if (appState.isFocusMode) {
+                left.classList.add('lg:hidden');
+                right.classList.add('lg:hidden');
+                btn.innerHTML = '<i class="fa-solid fa-compress"></i> <span class="hidden sm:inline">Keluar Fokus</span>';
+                btn.classList.add('bg-indigo-100', 'dark:bg-indigo-900/50', 'text-indigo-600');
+                showToast("Mode Fokus aktif. Selamat berkarya!", "info");
+            } else {
+                left.classList.remove('lg:hidden');
+                right.classList.remove('lg:hidden');
+                btn.innerHTML = '<i class="fa-solid fa-expand"></i> <span class="hidden sm:inline">Fokus</span>';
+                btn.classList.remove('bg-indigo-100', 'dark:bg-indigo-900/50', 'text-indigo-600');
+            }
+        }
+
+        function switchLeftTab(tabName) {
+            document.querySelectorAll('.left-tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.left-tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 transition';
+                } else {
+                    btn.className = 'left-tab-btn flex-1 py-2 text-xs font-semibold rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+                }
+            });
+        }
+
+        function toggleLeftSidebar() {
+            const el = document.getElementById('left-sidebar');
+            el.classList.toggle('-translate-x-full');
+        }
+
+        function toggleRightSidebar() {
+            const el = document.getElementById('right-sidebar');
+            el.classList.toggle('translate-x-full');
+        }
+
+        function togglePromptModal() {
+            updateSystemPromptPreview();
+            document.getElementById('prompt-modal').classList.toggle('hidden');
+        }
+
+        function setLoading(isLoading, text = "") {
+            const loader = document.getElementById('ai-loading-bar');
+            const btnGen = document.getElementById('btn-generate-scene');
+            const btnCont = document.getElementById('btn-continue');
+            const btnShow = document.getElementById('btn-show-dont-tell');
+
+            if (isLoading) {
+                document.getElementById('ai-loading-text').textContent = text;
+                loader.classList.remove('hidden');
+                btnGen.disabled = true;
+                btnCont.disabled = true;
+                btnShow.disabled = true;
+                btnGen.classList.add('opacity-60', 'cursor-not-allowed');
+            } else {
+                loader.classList.add('hidden');
+                btnGen.disabled = false;
+                btnCont.disabled = false;
+                btnShow.disabled = false;
+                btnGen.classList.remove('opacity-60', 'cursor-not-allowed');
+            }
+        }
+
+        function exportNovel() {
+            const activeNovel = getActiveNovel();
+            if (!activeNovel) return;
+
+            let fullText = "========================================\n";
+            fullText += `   ${activeNovel.title.toUpperCase()}\n`;
+            fullText += `   Genre: ${activeNovel.genre}\n`;
+            fullText += "========================================\n\n";
+
+            activeNovel.chapters.forEach(chap => {
+                fullText += `${chap.title.toUpperCase()}\n`;
+                fullText += "----------------------------------------\n\n";
+                fullText += `${chap.content}\n\n\n`;
+            });
+
+            const safeFilename = activeNovel.title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'naskah_novel';
+            const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${safeFilename}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Novel "${activeNovel.title}" berhasil diunduh (.txt)!`, "success");
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                'success': 'bg-emerald-600 text-white',
+                'warning': 'bg-amber-500 text-white',
+                'error': 'bg-red-600 text-white',
+                'info': 'bg-slate-800 text-white'
+            };
+
+            toast.className = `${colors[type]} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<span>${message}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Jalankan inisialisasi saat halaman dimuat
+        window.onload = loadState;
+    </script>
+</body>
+</html>
